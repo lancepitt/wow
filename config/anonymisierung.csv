@@ -1,0 +1,11 @@
+# Was wie anonymisiert wird. Eine Zeile je Regel, Änderungen gelten ab dem nächsten Lauf (Notebook Schritt 3).
+# aktiv: ja oder nein.  einstellung: nur bei 'anrede' (mit_name oder nur_name).
+# Reihenfolge der Verarbeitung: 1 Muster (anonymisierung_muster.csv), 2 Anrede, 3 Namensliste, 4 LLM, 5 Anrede-Nachbearbeitung, danach Freigabe durch einen Menschen.
+# llm und pruefung lassen sich im Notebook (Einstellungszelle) für einen Lauf überschreiben.
+regel;aktiv;einstellung;beschreibung
+muster;ja;;Eigene Textmuster aus anonymisierung_muster.csv (z. B. E-Mail, IBAN, Telefon); darin steht je Muster, ob es aktiv ist
+anrede;ja;mit_name;Herr/Frau/Hr./Fr. vor einem Namen (auch mit Titel wie Mag. oder Dr.). mit_name: Anrede und Name zusammen werden [anonymisiert]; nur_name: Anrede bleibt, nur der Name wird ersetzt
+namensliste;ja;;Bekannte Vor- und Nachnamen aus namensliste.txt und die Referenten aus Tibco werden vorab ersetzt; Ausnahmen stehen in namensliste_ausnahmen.txt
+llm;nein;;Das Sprachmodell ersetzt alle weiteren Namen von Kund:innen und Mitarbeiter:innen in jedem neuen Text (Zusatzprüfung, kostet Aufrufe)
+triage;nein;;Nur Texte mit auffälligem Großwort gehen ans Sprachmodell (spart Aufrufe, kann aber Namen übersehen)
+pruefung;ja;;Neue Texte kommen erst nach Freigabe durch einen Menschen in die Berichte (Prüfdatei in data/anonymisierung/pruefung/)

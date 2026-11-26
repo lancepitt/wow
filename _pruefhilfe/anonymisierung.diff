@@ -1,0 +1,325 @@
+--- anonymisierung.py (Abschrift von den Fotos)
++++ anonymisierung.py (neu)
+@@ -1,8 +1,14 @@
+-"""Anonymisierung der Freitexte: Textmuster, Anrede, Namensliste, LLM-Schwärzung (Azure OpenAI), mit Cache.
++"""Anonymisierung der Freitexte: Textmuster, Anrede, Namensliste, optional LLM (Azure-Endpunkt), Freigabe durch einen Menschen.
+ 
+ Was wie anonymisiert wird, steuert der Fachbereich in config/anonymisierung.csv und config/anonymisierung_muster.csv
+-(siehe docs/Anonymisierung.md). Zugang über .env (nur Variablennamen, keine Werte im Code):
++(siehe docs/Anonymisierung.md); llm und pruefung lassen sich im Notebook für einen Lauf überschreiben.
++Zugang über .env (nur Variablennamen, keine Werte im Code), nur nötig wenn llm aktiv ist:
+ AZURE_OPENAI_API_KEY, AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_DEPLOYMENT, optional AZURE_OPENAI_API_VERSION.
++
++Freigabe (Regel pruefung = ja): Jeder neue Text landet nach Regeln und optional LLM in der Prüfdatei
++data/anonymisierung/pruefung/freigabe_<Umfrage>.xlsx. Ein Mensch liest jede Zeile, korrigiert übersehene Namen direkt im Text
++und setzt in der Spalte "geprüft" ein x. freigabe_uebernehmen(cfg) übernimmt die Texte in den Bestand; erst danach gilt die
++Anonymisierung als vollständig und die Berichte zeigen Freitexte.
+ """
+ import csv
+ import hashlib
+@@ -11,6 +17,7 @@
+ import re
+ import time
+ from collections import Counter
++from datetime import datetime
+ 
+ import requests
+ from dotenv import load_dotenv
+@@ -159,7 +166,7 @@
+ 
+ 
+ def steuerung_aus_config(**ueberschreibe):
+-    """Wirksame Regeln: {namensliste, muster (Liste), anrede (None, 'mit_name', 'nur_name'), llm, triage}.
++    """Wirksame Regeln: {namensliste, muster (Liste), anrede (None, 'mit_name', 'nur_name'), llm, triage, pruefung}.
+ 
+     Grundlage sind config/anonymisierung.csv und config/anonymisierung_muster.csv; Schlüssel in `ueberschreibe` haben Vorrang.
+     """
+@@ -170,6 +177,7 @@
+         "anrede": r["anrede"][1] if r["anrede"][0] else None,
+         "llm": r["llm"][0],
+         "triage": r["triage"][0],
++        "pruefung": r["pruefung"][0] if "pruefung" in r else True,
+     }
+     wirksam.update({k: v for k, v in ueberschreibe.items() if v is not None})
+     return wirksam
+@@ -208,18 +216,22 @@
+ 
+ 
+ def anonymisiere_survey(cfg: Config, dry_run=False, nur_regeln=False, batch_size=24, max_retries=3, max_texte=None,
+-                        triage=None, namensliste=None, muster=None, anrede=None):
++                        triage=None, namensliste=None, muster=None, anrede=None, llm=None, pruefung=None):
+     """Schreibt data/surveys/anonymisiert/survey_<id>_anonymisiert.csv.
+ 
+     Ablauf (Regeln und Schalter siehe config/anonymisierung.csv): 1 Textmuster, 2 Anrede, 3 Namensliste ersetzen vorab durch
+     [anonymisiert], 4 das LLM schwärzt alle weiteren Namen von Kund:innen und Mitarbeiter:innen, 5 Anrede-Nachbearbeitung.
+     Ergebnisse werden je Modell und Prompt-Version zwischengespeichert. Die Schalter triage, namensliste, muster und anrede
+     überschreiben bei Bedarf die Konfiguration (None = Konfiguration).
+-    dry_run: nur Vorschau der Statistik. nur_regeln (oder llm = nein in der Konfiguration): kein LLM, alle Texte bleiben offen
+-    (nicht vollständig). Scheitert ein LLM-Aufruf, bleibt der Text regelmaskiert und wird in `fallback` gezählt (nicht im Cache).
++    dry_run: nur Vorschau der Statistik. nur_regeln (oder llm = nein): kein LLM. Scheitert ein LLM-Aufruf, bleibt der Text
++    regelmaskiert und wird in `fallback` gezählt (nicht im Cache).
++    llm, pruefung: True/False überschreiben config/anonymisierung.csv (None = Konfiguration).
++    Vollständig ist der Lauf
++    - mit pruefung: wenn kein neuer Text mehr auf Freigabe wartet (neue Texte stehen in der Prüfdatei, siehe freigabe_uebernehmen);
++    - ohne pruefung: wenn jeder neue Text vom LLM bearbeitet wurde (ohne LLM also nie, sobald es neue Texte gibt).
+     """
+     load_dotenv()
+-    s = steuerung_aus_config(triage=triage, namensliste=namensliste, muster=muster, anrede=anrede)
++    s = steuerung_aus_config(triage=triage, namensliste=namensliste, muster=muster, anrede=anrede, llm=llm, pruefung=pruefung)
+     nur_regeln = nur_regeln or not s["llm"]
+     deployment = os.environ.get("AZURE_OPENAI_DEPLOYMENT", "")
+     spalten, zeilen, text_cols = _lade(cfg)
+@@ -229,7 +241,7 @@
+     stats = {
+         "modus": "vorschau" if dry_run else ("nur_regeln" if nur_regeln else "hybrid"),
+         "triage": s["triage"], "namensliste": s["namensliste"], "muster": [m[0] for m in s["muster"]],
+-        "anrede": s["anrede"],
++        "anrede": s["anrede"], "pruefung": s["pruefung"],
+         "modell": deployment, "prompt_version": PROMPT_VERSION,
+         "texte": len(maske), "durch_regeln_veraendert": sum(1 for t, m in maske.items() if t != m),
+         "regel_endgueltig": len(set(maske.values()) - risiko), "llm_noetig": len(risiko),
+@@ -279,6 +291,7 @@
+ 
+     rest = 0
+     neu_im_bestand = {}
++    zur_freigabe = []
+     fertig_unveraendert = set(uebrig)
+     for z in zeilen:
+         for c in text_cols:
+@@ -293,9 +306,15 @@
+                     neu_im_bestand[(z["id"], c)] = z[c]
+             z[c] = rg.anrede_nachbearbeiten(z[c], s["anrede"])
+             rest += rest_pii(z[c])
++            if (z["id"], c) not in bestand:
++                zur_freigabe.append((z["id"], c, z[c]))
+     stats["restmuster"] = rest
+     stats["aus_bestand"] = sum(1 for z in zeilen for c in text_cols if (z[c] or "").strip() and (z["id"], c) in bestand)
+-    stats["vollstaendig"] = (not dry_run) and stats["fallback"] == 0
++    if s["pruefung"]:
++        stats["freigabe_offen"] = len(zur_freigabe)
++        stats["vollstaendig"] = (not dry_run) and not zur_freigabe
++    else:
++        stats["vollstaendig"] = (not dry_run) and stats["fallback"] == 0
+     if dry_run:
+         return None, stats
+ 
+@@ -305,9 +324,13 @@
+         w.writeheader()
+         w.writerows(zeilen)
+     # Berichte mit Freitexten dürfen nur aus vollständig anonymisierten Daten entstehen
+-    cfg.survey_anonym_status.write_text(json.dumps(stats), encoding="utf-8")
+-    if neu_im_bestand and not nur_regeln:
++    if s["pruefung"]:
++        # Bestand erst nach Freigabe durch einen Menschen (freigabe_uebernehmen)
++        datei = schreibe_freigabe(cfg, zur_freigabe, bestand) if (zur_freigabe or freigabe_datei(cfg).exists()) else None
++        stats["freigabe_datei"] = str(datei or "")
++    elif neu_im_bestand and not nur_regeln:
+         _speichere_bestand(cfg, {**bestand, **neu_im_bestand})
++    cfg.survey_anonym_status.write_text(json.dumps(stats), encoding="utf-8")
+     return cfg.survey_anonym_csv, stats
+ 
+ 
+@@ -331,4 +354,203 @@
+         abweichend += sum(1 for a, b in zip(teil, antworten) if a.strip() != b.strip())
+     return {"geprueft": len(probe), "abweichend": abweichend, "quote": round(abweichend / max(1, len(probe)), 3),
+             "modell": deployment}
++
++
++
++# --- Freigabe durch einen Menschen -------------------------------------------------------------------------------------
++
++FREIGABE_KOPF = ["Nr", "Antwort-ID", "Spalte", "Text (bei Bedarf hier korrigieren)", "Hinweis", "geprüft (x)"]
++FREIGABE_ANLEITUNG = [
++    "So prüfst du die neuen Freitexte",
++    "",
++    "1. Lies jeden Text im Blatt 'Texte'. Ziel: kein Name einer Person, keine E-Mail-Adresse, Telefonnummer, IBAN,",
++    "   Konto-, Kunden- oder Kartennummer bleibt stehen.",
++    "2. Findest du so etwas, ersetze es direkt in der Spalte 'Text' durch [anonymisiert]. Sonst nichts am Text ändern.",
++    "   Soll ein Text gar nicht in den Bericht, lösche den Text in der Zelle ganz.",
++    "3. Setze in der Spalte 'geprüft (x)' ein x, sobald eine Zeile geprüft ist (auch wenn nichts zu ändern war).",
++    "4. Gelb markierte Zeilen haben einen Hinweis: seltene großgeschriebene Wörter, die ein Name sein könnten.",
++    "   Das ist nur eine Hilfe: auch Zeilen ohne Hinweis müssen gelesen werden.",
++    "5. Datei speichern und schließen. Dann im Notebook die Zelle 'Freigabe übernehmen' ausführen.",
++    "",
++    "Gut zu wissen",
++    "- Du kannst in Etappen prüfen: übernommen werden nur Zeilen mit x, der Rest bleibt in dieser Datei.",
++    "- Übernommene Texte stehen im Bestand und werden nie wieder geprüft oder verändert.",
++    "- Ein Name, der öfter vorkommt, gehört zusätzlich in config/namensliste.txt, dann ersetzt ihn künftig die Regel.",
++    "- Ein normales Wort, das fälschlich ersetzt wurde, gehört in config/namensliste_ausnahmen.txt.",
++    "- Die Berichte zeigen Freitexte erst, wenn alle neuen Texte freigegeben sind.",
++]
++
++
++def freigabe_datei(cfg: Config):
++    return cfg.anonymisierung_pruefung_dir / f"freigabe_{cfg.survey_id}.xlsx"
++
++
++def _nicht_geoeffnet(pfad):
++    """Bricht verständlich ab, wenn Excel die Datei noch gesperrt hält (Windows)."""
++    try:
++        with open(pfad, "r+b"):
++            pass
++    except PermissionError:
++        raise PermissionError(f"Die Prüfdatei {pfad.name} ist noch in Excel geöffnet. Bitte speichern, schließen und die "
++                              f"Zelle erneut ausführen.") from None
++
++
++def _lies_freigabe(pfad):
++    """{(Antwort-ID, Spalte): (Text, geprüft)} aus der Prüfdatei."""
++    import openpyxl
++
++    wb = openpyxl.load_workbook(pfad, data_only=True)
++    ws = wb["Texte"]
++    out = {}
++    for r in ws.iter_rows(min_row=2, values_only=True):
++        if not r or r[1] is None:
++            continue
++        rid = str(int(float(r[1])))
++        text = "" if r[3] is None else str(r[3]).strip()
++        geprueft = str(r[5] or "").strip().lower() in ("x", "ja", "ok", "1")
++        out[(rid, str(r[2]))] = (text, geprueft)
++    return out
++
++
++def _hinweis(text, df, kopf, klein=frozenset()):
++    teile = []
++    worte = sorted({w for w in rg.restrisiko(text, df, kopf) if w.lower() not in klein})
++    if worte:
++        teile.append("seltene Großwörter: " + ", ".join(worte[:8]))
++    if rest_pii(text):
++        teile.append("mögliche E-Mail, IBAN oder Kartennummer")
++    if re.search(r"\d(?:[\s/-]?\d){5,}", text):
++        teile.append("lange Ziffernfolge")
++    return "; ".join(teile)
++
++
++def schreibe_freigabe(cfg: Config, eintraege, bestand=None):
++    """Schreibt bzw. ergänzt die Prüfdatei. eintraege: [(Antwort-ID, Spalte, Text)].
++
++    Zeilen, die schon in der Datei stehen, bleiben samt Korrekturen und x erhalten; bereits übernommene (im Bestand) fallen weg.
++    """
++    import openpyxl
++    from openpyxl.styles import Alignment, Font, PatternFill
++    from openpyxl.worksheet.datavalidation import DataValidation
+ 
++    bestand = bestand or {}
++    pfad = freigabe_datei(cfg)
++    alt = _lies_freigabe(pfad) if pfad.exists() else {}
++    zeilen = {k: v for k, v in alt.items() if k not in bestand}
++    for rid, spalte, text in eintraege:
++        zeilen.setdefault((rid, spalte), (text, False))
++    if not zeilen:
++        if pfad.exists():
++            _nicht_geoeffnet(pfad)
++            pfad.unlink()
++        return None
++    texte = {t for t, _ in zeilen.values()}
++    df = rg.dokumenthaeufigkeit(texte)
++    kopf = rg.kopfnomen(df)
++    klein = rg.kleinwoerter(texte, min_anzahl=2)
++    liste = [(k, t, g, _hinweis(t, df, kopf, klein)) for k, (t, g) in zeilen.items()]
++    liste.sort(key=lambda x: (x[2], not x[3], int(x[0][0]), x[0][1]))
++
++    wb = openpyxl.Workbook()
++    ws = wb.active
++    ws.title = "Texte"
++    ws.append(FREIGABE_KOPF)
++    gelb = PatternFill("solid", fgColor="FFF2CC")
++    for nr, ((rid, spalte), text, geprueft, hinweis) in enumerate(liste, 1):
++        ws.append([nr, int(rid), spalte, text, hinweis, "x" if geprueft else ""])
++        for zelle in ws[ws.max_row]:
++            zelle.alignment = Alignment(wrap_text=True, vertical="top")
++            if hinweis and not geprueft:
++                zelle.fill = gelb
++    for zelle in ws[1]:
++        zelle.font = Font(bold=True, color="FFFFFF")
++        zelle.fill = PatternFill("solid", fgColor="1F4E79")
++    for spalte, breite in zip("ABCDEF", (6, 12, 16, 90, 36, 12)):
++        ws.column_dimensions[spalte].width = breite
++    ws.freeze_panes = "A2"
++    ws.auto_filter.ref = f"A1:F{ws.max_row}"
++    dv = DataValidation(type="list", formula1='"x"', allow_blank=True)
++    ws.add_data_validation(dv)
++    dv.add(f"F2:F{max(2, ws.max_row)}")
++    an = wb.create_sheet("Anleitung")
++    for z in FREIGABE_ANLEITUNG:
++        an.append([z])
++    an["A1"].font = Font(bold=True, size=13)
++    an.column_dimensions["A"].width = 120
++
++    pfad.parent.mkdir(parents=True, exist_ok=True)
++    if pfad.exists():
++        _nicht_geoeffnet(pfad)
++    tmp = pfad.with_name(pfad.stem + ".neu.xlsx")
++    wb.save(tmp)
++    tmp.replace(pfad)
++    return pfad
++
++
++def freigabe_stand(cfg: Config):
++    """Wie weit ist die Prüfung? {'datei', 'zeilen', 'geprueft', 'offen'} oder None, wenn keine Prüfdatei vorliegt."""
++    pfad = freigabe_datei(cfg)
++    if not pfad.exists():
++        return None
++    zeilen = _lies_freigabe(pfad)
++    geprueft = sum(1 for _, g in zeilen.values() if g)
++    return {"datei": str(pfad), "zeilen": len(zeilen), "geprueft": geprueft, "offen": len(zeilen) - geprueft}
++
++
++def freigabe_uebernehmen(cfg: Config, llm=None, log=print):
++    """Übernimmt alle mit x markierten Zeilen der Prüfdatei in den Bestand und erneuert danach die anonymisierte Umfrage.
++
++    Auf korrigierte Texte werden die aktiven Textmuster noch einmal angewandt (Sicherheitsnetz für eingetippte Nummern).
++    Die verarbeitete Prüfdatei wird nach pruefung/erledigt/ kopiert, jede Übernahme steht in pruefung/freigabe_protokoll.csv.
++    """
++    import shutil
++
++    pfad = freigabe_datei(cfg)
++    if not pfad.exists():
++        log(f"{cfg.survey_name}: keine Prüfdatei, nichts zu übernehmen.")
++        return {"uebernommen": 0, "offen": 0}
++    _nicht_geoeffnet(pfad)
++    zeilen = _lies_freigabe(pfad)
++    muster = steuerung_aus_config()["muster"]
++    bestand = lade_bestand(cfg)
++    neu, geaendert = {}, 0
++    for (rid, spalte), (text, geprueft) in zeilen.items():
++        if not geprueft:
++            continue
++        sicher = pre_mask(text, muster) if (text and muster) else text
++        geaendert += sicher != text
++        neu[(rid, spalte)] = sicher
++    offen = len(zeilen) - len(neu)
++    if not neu:
++        log(f"{cfg.survey_name}: noch keine Zeile mit x markiert ({offen} offen) in {pfad.name}.")
++        return {"uebernommen": 0, "offen": offen}
++
++    zeit = datetime.now()
++    erledigt = cfg.anonymisierung_pruefung_dir / "erledigt"
++    erledigt.mkdir(parents=True, exist_ok=True)
++    kopie = erledigt / f"freigabe_{cfg.survey_id}_{zeit:%Y%m%d_%H%M%S}.xlsx"
++    n = 1
++    while kopie.exists():
++        n += 1
++        kopie = erledigt / f"freigabe_{cfg.survey_id}_{zeit:%Y%m%d_%H%M%S}_{n}.xlsx"
++    shutil.copy2(pfad, kopie)
++    _speichere_bestand(cfg, {**bestand, **neu})
++    protokoll = cfg.anonymisierung_pruefung_dir / "freigabe_protokoll.csv"
++    neu_datei = not protokoll.exists()
++    with open(protokoll, "a", encoding="utf-8-sig", newline="") as f:
++        w = csv.writer(f, delimiter=";")
++        if neu_datei:
++            w.writerow(["zeitpunkt", "umfrage", "uebernommen", "durch_muster_nachgebessert", "offen", "benutzer"])
++        w.writerow([zeit.isoformat(timespec="seconds"), cfg.survey_id, len(neu), geaendert, offen,
++                    os.environ.get("USERNAME") or os.environ.get("USER") or ""])
++
++    # Prüfdatei auf die offenen Zeilen kürzen und anonymisierte Umfrage samt Status neu schreiben
++    rest = [(rid, sp, t) for (rid, sp), (t, g) in zeilen.items() if not g]
++    pfad.unlink()
++    if rest:
++        schreibe_freigabe(cfg, rest, {**bestand, **neu})
++    _, stats = anonymisiere_survey(cfg, llm=llm, pruefung=True)
++    log(f"{cfg.survey_name}: {len(neu)} Texte freigegeben ({geaendert} durch Muster nachgebessert), "
++        f"{stats.get('freigabe_offen', 0)} offen, vollständig: {stats['vollstaendig']}")
++    return {"uebernommen": len(neu), "nachgebessert": geaendert, "offen": stats.get("freigabe_offen", 0),
++            "vollstaendig": stats["vollstaendig"]}
