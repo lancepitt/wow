@@ -1,0 +1,60 @@
+"""Berichtserzeugung für einen Monat: Excel-Bericht je BLZ (Dashboard BLZ, Dashboard KST und Textblätter), PDF für ausgewählte Banken."""
+import time
+
+from . import kennzahlen as kz
+from .config import Config
+from .manifest import schreibe_manifest
+
+# python: Excel-Bericht je BLZ, komplett in Python erzeugt (qc/excel_bericht.py), ohne Excel und Makros
+# pdf: Ergebnisdashboard der RBG OÖ als PDF im Layout der bisherigen Vorlage (qc/pdf_bericht.py),
+#      nur für die Banken in cfg.banken_mit_pdf (z. B. 34000)
+FORMATE = ("xlsx", "pdf")
+
+
+def erstelle_berichte(cfg: Config, rows, protokoll=None, nur_blz=None, formate=FORMATE, log=print):
+    """Gibt ein Protokoll mit erzeugten Dateien und übersprungenen Einheiten zurück. `formate`: Auswahl aus FORMATE.
+
+    Banken in cfg.banken_mit_pdf bekommen ein PDF statt der Excel-Datei, Banken in cfg.banken_ohne_bericht gar keinen Bericht,
+    alle anderen auswertbaren BLZ die Excel-Datei.
+    """
+    unbekannt = set(formate) - set(FORMATE)
+    if unbekannt:
+        raise ValueError(f"Unbekannte Formate {sorted(unbekannt)}; erlaubt: {FORMATE}")
+    oe, blz_ctx, kst_ctx, uebersprungen = kz.berichtskontexte(cfg, rows)
+    ordner = cfg.output_dir
+    start = time.time()
+    erzeugt = {}
+    pdf_banken = {str(b) for b in cfg.banken_mit_pdf}
+    ohne = {str(b) for b in cfg.banken_ohne_bericht}
+
+    if "xlsx" in formate:
+        from .excel_bericht import schreibe_excel
+
+        erzeugt["xlsx"] = []
+        xlsx_blz = [c for c in blz_ctx if not ((nur_blz and c["id"] not in nur_blz) or c["id"] in ohne or c["id"] in pdf_banken)]
+        gesamt = len(xlsx_blz)
+        for i, ctx in enumerate(xlsx_blz):
+            xlsx_path = schreibe_excel(ctx, oe, cfg, ordner / "Excel" / f"{ctx['id']}_Bericht_QC_Beratungsqualität_{cfg.monat}.xlsx")
+            erzeugt["xlsx"].append(xlsx_path)
+            fertig = i + 1
+            if gesamt > 1 and fertig % max(1, gesamt // 4) == 0:
+                log(f"  Excel-Berichte: {fertig}/{gesamt} ({round(fertig / gesamt * 100)}%)")
+        log(f"Python-Excel-Berichte: {len(erzeugt['xlsx'])}")
+
+    if "pdf" in formate:
+        from .pdf_bericht import schreibe_pdf
+
+        erzeugt["pdf"] = []
+        for ctx in blz_ctx:
+            if (nur_blz and ctx["id"] not in nur_blz) or ctx["id"] in ohne or ctx["id"] not in pdf_banken:
+                continue
+            # Inhalt wie das bisherige PDF aus QC_Beratung_final.xlsm: Ergebnisse der gesamten RBG OÖ (Kontext oe)
+            erzeugt["pdf"].append(schreibe_pdf(oe, cfg, ordner / "PDF" / f"{ctx['id']}_Bericht_QC_Beratungsqualität_{cfg.monat}.pdf"))
+        log(f"PDF-Berichte: {len(erzeugt['pdf'])}")
+
+    log(f"Nicht auswertbare BLZ (< {cfg.mind_anzahl} Befragte): {len(uebersprungen)}")
+    ergebnis = {"dateien": erzeugt, "uebersprungen": uebersprungen, "sekunden": round(time.time() - start, 1),
+                "formate": list(formate), "modus": "python"}
+    ergebnis["manifest"] = schreibe_manifest(cfg, protokoll or {}, ergebnis)
+    log(f"Manifest: {ergebnis['manifest']}")
+    return ergebnis
