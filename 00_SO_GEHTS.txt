@@ -1,0 +1,26 @@
+Quick Checks: Umstellung auf Share und Vorlage (Stand 27.11.2026)
+
+1. In VS Code im Ordner "02_Quick Checks neu" einen neuen Ordner "_lieferung_2026-11-27" anlegen.
+
+2. Diese 14 Dateien dort anlegen, Inhalt jeweils auf GitHub mit "Copy raw file" kopieren und einfügen,
+   Dateiname genau gleich:
+   anonymisierung.py, kundendaten.py, pipeline.py, sperre.py, versand.py, empfaenger.py, teilberichte.py,
+   umfragen.csv, teilberichte.csv, empfaenger_rollen.csv, anreden_korrektur.csv,
+   vornamen_frau.txt, vornamen_herr.txt, README.md
+   Noch nichts im Pipeline-Ordner überschreiben, das macht der Agent nach der Sicherung.
+   pdf_bericht.py (PDF für 34000) gehört nach 04_Pipeline\qc\, nur falls sie dort noch fehlt.
+
+3. Vorher prüfen, dass kein Lauf aktiv ist und das Notebook geschlossen ist.
+
+4. Den ganzen Text aus BOT_ANWEISUNG.txt in den Chat des Agenten einfügen.
+   Der Agent hält bei jeder Abweichung an und fragt. Er führt keine Zellen aus und schickt nichts.
+
+5. Danach selbst: Kernel neu starten, Testlauf mit TEST_BLZ = ["34016"] und MAIL_TEST_AN = eigene Adresse.
+   Dann TEST_BLZ = [] und MAIL_TEST_AN = "" setzen.
+
+6. Für den Lauf am 01.12.: aktuelle RAITEC-Liste (Data-Hub, Ansprechpartner) als
+   02_After Sales\04_Pipeline\data\versand\RAITEC Data-Hub_Ansprechpartner.xlsx speichern,
+   dann das Notebook von oben ausführen. Der Berichtsmonat ist dann automatisch November.
+
+7. Nach dem Lauf von Hand (Notebook Schritt 10): Excel-Berichte in den alten Ordner AktuelleBerichte kopieren
+   (keine Dateien von 34000), 34000 bedienen, Outlook-Entwürfe prüfen und senden.

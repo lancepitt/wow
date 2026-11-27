@@ -1,0 +1,6 @@
+# Teilberichte: Excel-Bericht der Bank mit vorab angehakten Kostenstellen (KST von bis, jeweils einschließlich) im Dashboard KST.
+# Bisher (Anleitung 2026, Punkt 5b): 34000 getrennt in RLB-Bankstellen (KST bis 350) und HYPO-Bankstellen (KST über 350).
+# Die Berichte gehen von Hand an die zuständigen Personen und nicht ins SMART BI Portal. Keine Zeile = keine Teilberichte.
+blz;name;kst_von;kst_bis
+34000;RLB Bankstellen;0;350
+34000;HYPO Bankstellen;351;99999

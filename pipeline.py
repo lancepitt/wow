@@ -3,14 +3,18 @@ import time
 
 from . import kennzahlen as kz
 from .config import Config
+from .sperre import gesperrt
 from .manifest import schreibe_manifest
 
 # python: Excel-Bericht je BLZ, komplett in Python erzeugt (qc/excel_bericht.py), ohne Excel und Makros
 # pdf: Ergebnisdashboard der RBG OÖ als PDF im Layout der bisherigen Vorlage (qc/pdf_bericht.py),
 #      nur für die Banken in cfg.banken_mit_pdf (z. B. 34000)
+# Teilberichte (config/teilberichte.csv, qc/teilberichte.py): Excel-Bericht einer Bank mit vorab angehakten Kostenstellen,
+#      z. B. 34000 RLB-Bankstellen und HYPO-Bankstellen; entstehen mit dem Format xlsx
 FORMATE = ("xlsx", "pdf")
 
 
+@gesperrt("Berichte")
 def erstelle_berichte(cfg: Config, rows, protokoll=None, nur_blz=None, formate=FORMATE, log=print):
     """Gibt ein Protokoll mit erzeugten Dateien und übersprungenen Einheiten zurück. `formate`: Auswahl aus FORMATE.
 
@@ -51,6 +55,17 @@ def erstelle_berichte(cfg: Config, rows, protokoll=None, nur_blz=None, formate=F
             # Inhalt wie das bisherige PDF aus QC_Beratung_final.xlsm: Ergebnisse der gesamten RBG OÖ (Kontext oe)
             erzeugt["pdf"].append(schreibe_pdf(oe, cfg, ordner / "PDF" / f"{ctx['id']}_Bericht_QC_Beratungsqualität_{cfg.monat}.pdf"))
         log(f"PDF-Berichte: {len(erzeugt['pdf'])}")
+
+    if "xlsx" in formate:
+        from . import teilberichte
+
+        erzeugt["teil"] = []
+        for ctx, ksts, datei in teilberichte.auftraege(cfg, blz_ctx, log=log):
+            if (nur_blz and ctx["id"] not in nur_blz) or ctx["id"] in ohne:
+                continue
+            erzeugt["teil"].append(teilberichte.schreibe(ctx, ksts, oe, cfg, ordner / "Excel" / datei))
+        if erzeugt["teil"]:
+            log(f"Teilberichte (Excel): {len(erzeugt['teil'])}")
 
     log(f"Nicht auswertbare BLZ (< {cfg.mind_anzahl} Befragte): {len(uebersprungen)}")
     ergebnis = {"dateien": erzeugt, "uebersprungen": uebersprungen, "sekunden": round(time.time() - start, 1),
