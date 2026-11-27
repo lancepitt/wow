@@ -5,9 +5,9 @@ Schritt im Chat ab. Alle Pfade unten sind relativ zum Ordner `02_Quick Checks ne
 
 Abkürzungen:
 - `PL` = `02_After Sales\04_Pipeline`
-- `LF` = `_lieferung_2026-11-27` (dorthin hat Dennis die Lieferdateien von GitHub kopiert: `anonymisierung.py`, `kundendaten.py`,
-  `pipeline.py`, `sperre.py`, `versand.py`, `empfaenger.py`, `teilberichte.py`, `umfragen.csv`, `teilberichte.csv`,
-  `empfaenger_rollen.csv`, `anreden_korrektur.csv`, `vornamen_frau.txt`, `vornamen_herr.txt`, `README.md`; diese Anweisung hat Dennis in den Chat eingefügt)
+- `SI` = `02_After Sales\99_Archiv\2026-11-27_vor_Umbau\04_Pipeline` (die Sicherung aus Schritt 0)
+
+Die neuen Dateien bringt Dennis selbst von Hand an ihren Platz (Schritt 3). Du ersetzt keine Datei aus Schritt 3 selbst.
 
 ## Regeln
 
@@ -23,15 +23,15 @@ Abkürzungen:
 
 ## Schritt 0: Sicherung
 
-Zuerst: Liegen in `LF` alle 14 oben genannten Dateien, jede nicht leer? Melde je Datei die Zeilenzahl. Fehlt eine oder ist
-eine leer: anhalten. Die `.py`-Dateien müssen fehlerfrei kompilieren:
-`python -m py_compile` für jede `.py`-Datei in `LF` (meldet ein Kopierfehler etwas: anhalten).
-Außerdem muss `PL\qc\pdf_bericht.py` schon da sein (PDF-Bericht vom 26.11.); fehlt sie: anhalten.
+Zuerst prüfen, anhalten wenn nicht erfüllt:
+- `PL\qc\pdf_bericht.py` ist da (PDF-Bericht vom 26.11.).
+- Direkt in `02_Quick Checks neu` liegt noch keine `README.md`.
+- Die Dateien `PL\qc\sperre.py`, `PL\qc\empfaenger.py`, `PL\qc\teilberichte.py` gibt es noch nicht (sonst hat Dennis
+  schon Dateien ersetzt, bevor die Sicherung da ist).
 
-Dann die Sicherung:
-
-Lege `02_After Sales\99_Archiv\2026-11-27_vor_Umbau\` an und kopiere dorthin den ganzen Ordner `PL` **ohne** die Unterordner
-`data`, `output`, `__pycache__` und **ohne** die Datei `.env`. Melde die Anzahl der kopierten Dateien.
+Dann die Sicherung: Lege `02_After Sales\99_Archiv\2026-11-27_vor_Umbau\` an und kopiere dorthin den ganzen Ordner `PL`
+(ergibt `SI`) **ohne** die Unterordner `data`, `output`, `__pycache__` und **ohne** die Datei `.env`. Melde die Anzahl der
+kopierten Dateien.
 
 ## Schritt 1: Läuft gerade etwas?
 
@@ -50,16 +50,34 @@ Prüfe, ob in `PL` eine Datei `LAEUFT_GERADE.txt` liegt. Falls ja: anhalten und 
 # Andere Ablage: Umgebungsvariable QC_ZUGANG auf den vollständigen Dateipfad setzen.
 ```
 
-## Schritt 3: Dateien ersetzen und neue Dateien
+## Schritt 3: Dennis ersetzt die Dateien von Hand, du prüfst
 
-Vor dem Ersetzen jeweils alte und neue Datei vergleichen. Erlaubt sind **nur** diese Unterschiede:
+Melde Dennis jetzt, dass die Sicherung fertig ist, und gib ihm diese Liste. Dann **warten**, bis Dennis „fertig“ schreibt.
 
-| Datei in `LF` | Ziel | Erlaubte Unterschiede alt zu neu |
+Ersetzen (Datei gibt es schon):
+- `PL\qc\anonymisierung.py`
+- `PL\qc\kundendaten.py`
+- `PL\qc\pipeline.py`
+- `PL\qc\versand.py`
+
+Neu anlegen:
+- `PL\qc\sperre.py`, `PL\qc\empfaenger.py`, `PL\qc\teilberichte.py`
+- `PL\config\umfragen.csv`, `PL\config\teilberichte.csv`, `PL\config\empfaenger_rollen.csv`,
+  `PL\config\anreden_korrektur.csv`, `PL\config\vornamen_frau.txt`, `PL\config\vornamen_herr.txt`
+- `README.md` direkt in `02_Quick Checks neu`
+
+Wenn Dennis „fertig“ schreibt, prüfen:
+1. Alle 14 Dateien sind da und nicht leer. Melde je Datei die Zeilenzahl.
+2. `python -m py_compile` für die sieben `.py`-Dateien oben meldet keinen Fehler (sonst ist beim Kopieren etwas verloren
+   gegangen: anhalten). Den dabei entstehenden Ordner `__pycache__` nicht beachten.
+3. Die vier ersetzten Dateien mit ihrer alten Fassung in `SI` vergleichen. Erlaubt sind **nur** diese Unterschiede:
+
+| Datei | Alt (Sicherung) | Erlaubte Unterschiede alt zu neu |
 |---|---|---|
-| `anonymisierung.py` | `PL\qc\anonymisierung.py` | Zeile `from dotenv import load_dotenv` entfällt; Import aus `.config` zusätzlich `ZUGANG_PROFIL` und `zugang_laden`; neue Zeile `from .sperre import gesperrt`; zweimal `load_dotenv()` wird `zugang_laden()`; Fehlertext „Fehlende Variablen in .env“ wird „Fehlende Zugangsdaten ...“; neu `@gesperrt("Anonymisierung")` und `@gesperrt("Freigabe übernehmen")` |
-| `kundendaten.py` | `PL\qc\kundendaten.py` | neu `from .sperre import gesperrt` und `@gesperrt("Tibco-Abruf")` |
-| `pipeline.py` | `PL\qc\pipeline.py` | neu `from .sperre import gesperrt` und `@gesperrt("Berichte")`; zwei neue Kommentarzeilen „# Teilberichte …“ über `FORMATE`; neuer Block `if "xlsx" in formate:` mit `from . import teilberichte` direkt nach der Zeile `log(f"PDF-Berichte: ...")` |
-| `versand.py` | `PL\qc\versand.py` | siehe unten |
+| `PL\qc\anonymisierung.py` | `SI\qc\anonymisierung.py` | Zeile `from dotenv import load_dotenv` entfällt; Import aus `.config` zusätzlich `ZUGANG_PROFIL` und `zugang_laden`; neue Zeile `from .sperre import gesperrt`; zweimal `load_dotenv()` wird `zugang_laden()`; Fehlertext „Fehlende Variablen in .env“ wird „Fehlende Zugangsdaten ...“; neu `@gesperrt("Anonymisierung")` und `@gesperrt("Freigabe übernehmen")` |
+| `PL\qc\kundendaten.py` | `SI\qc\kundendaten.py` | neu `from .sperre import gesperrt` und `@gesperrt("Tibco-Abruf")` |
+| `PL\qc\pipeline.py` | `SI\qc\pipeline.py` | neu `from .sperre import gesperrt` und `@gesperrt("Berichte")`; zwei neue Kommentarzeilen „# Teilberichte …“ über `FORMATE`; neuer Block `if "xlsx" in formate:` mit `from . import teilberichte` direkt nach der Zeile `log(f"PDF-Berichte: ...")` |
+| `PL\qc\versand.py` | `SI\qc\versand.py` | siehe unten |
 
 **`versand.py` genau prüfen.** Die neue Fassung ändert nur diese Stellen:
 - Kopfkommentar: der Satz „Empfänger stehen in ... erzeugt von tools/empfaenger_import.py).“ wird zu zwei Zeilen über RAITEC.
@@ -72,23 +90,12 @@ Vor dem Ersetzen jeweils alte und neue Datei vergleichen. Erlaubt sind **nur** d
 
 Alles andere muss **zeichengleich** sein: `ABSENDER`, die Lesehilfe-Pfade, `MONATE`, `PORTAL`, `WORKING`, `EINLEITUNG`,
 `KPI_ZEILEN` und die Funktionen `monat_text`, `betreff`, `mail_html`, `schreibe_eml`. Einzige geduldete Abweichung dort: das
-eine Zeichen vor „wir helfen Ihnen gerne weiter“ in `mail_html` (in der Lieferung ein Gedankenstrich „–“). Abweichung dort
+eine Zeichen vor „wir helfen Ihnen gerne weiter“ in `mail_html` (in der neuen Fassung ein Gedankenstrich „–“). Abweichung dort
 melden, aber nicht anhalten. Steht die alte Telefonnummer nicht wie oben in der Datei oder weicht sonst etwas ab: anhalten.
 
 Gibt es weitere Unterschiede: anhalten und melden (dann ist die Datei auf dem Rechner eine andere Fassung).
 
-Danach kopieren (ersetzen bzw. neu):
-- `LF\anonymisierung.py` nach `PL\qc\anonymisierung.py`
-- `LF\kundendaten.py` nach `PL\qc\kundendaten.py`
-- `LF\pipeline.py` nach `PL\qc\pipeline.py`
-- `LF\versand.py` nach `PL\qc\versand.py`
-- `LF\sperre.py` nach `PL\qc\sperre.py` (neu)
-- `LF\empfaenger.py` nach `PL\qc\empfaenger.py` (neu)
-- `LF\teilberichte.py` nach `PL\qc\teilberichte.py` (neu)
-- `LF\teilberichte.csv` nach `PL\config\teilberichte.csv` (neu)
-- `LF\umfragen.csv` nach `PL\config\umfragen.csv` (neu)
-- `LF\empfaenger_rollen.csv`, `LF\anreden_korrektur.csv`, `LF\vornamen_frau.txt`, `LF\vornamen_herr.txt` nach `PL\config\` (neu)
-- `LF\README.md` nach `README.md` direkt in `02_Quick Checks neu` (neu; existiert dort schon eine README.md: anhalten)
+Weicht eine Datei ab: anhalten und melden. Nicht selbst zurückkopieren, Dennis entscheidet.
 
 ## Schritt 4: Änderungen in bestehenden Dateien (Suchen und Ersetzen)
 
@@ -552,8 +559,7 @@ Anders: melden, nichts reparieren.
 
 ## Schritt 9: Abschluss
 
-1. Verschiebe den Ordner `_lieferung_2026-11-27` nach `02_After Sales\99_Archiv\2026-11-27_vor_Umbau\lieferung\`.
-2. Melde eine Liste: jede geänderte, neue und verschobene Datei mit altem und neuem Ort, plus alles, wo du angehalten oder
+1. Melde eine Liste: jede geänderte, neue und verschobene Datei mit altem und neuem Ort, plus alles, wo du angehalten oder
    etwas übersprungen hast.
 
 Danach macht Dennis selbst: Kernel neu starten, Notebook normal von oben ausführen.
