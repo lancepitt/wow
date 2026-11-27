@@ -27,7 +27,10 @@ from .sperre import gesperrt
 from .versand import ANREDE_NEUTRAL
 
 RAITEC_DATEI = "RAITEC Data-Hub_Ansprechpartner.xlsx"
-SPALTEN = {"blz": "Firma-Kurz", "rolle": "Rolle", "nachname": "Nachname", "vorname": "Vorname", "email": "E-Mail"}
+# Spaltennamen der RAITEC-Liste; je Feld werden alle genannten Namen akzeptiert (der Data-Hub hat die BLZ-Spalte schon
+# als "Firma-Kurz" und als "BLZ" geliefert). Neue Bezeichnung hier hinten anfügen.
+SPALTEN = {"blz": ("Firma-Kurz", "BLZ"), "rolle": ("Rolle",), "nachname": ("Nachname",), "vorname": ("Vorname",),
+           "email": ("E-Mail", "EMail", "E-Mail-Adresse")}
 _KLEIN = {"von", "van", "de", "der", "den", "zu", "zur", "und", "di", "da", "del"}
 
 
@@ -100,30 +103,46 @@ def _blz(wert):
     return str(wert).strip()
 
 
+def _kopf_index(zeile):
+    """{feld: Spaltennummer}, wenn die Zeile für jedes Feld einen der Namen aus SPALTEN enthält, sonst None."""
+    kopf = [str(c).strip() if c is not None else "" for c in zeile]
+    idx = {}
+    for feld, namen in SPALTEN.items():
+        treffer = [kopf.index(n) for n in namen if n in kopf]
+        if not treffer:
+            return None
+        idx[feld] = treffer[0]
+    return idx
+
+
 def lese_raitec(pfad: Path):
-    """Zeilen der RAITEC-Liste als Dicts. Die Kopfzeile wird gesucht (bisher Zeile 4), nicht fest angenommen."""
+    """Zeilen der RAITEC-Liste als Dicts. Gesucht wird in jedem Blatt in den ersten 20 Zeilen nach der Kopfzeile."""
     from openpyxl import load_workbook
 
     wb = load_workbook(pfad, read_only=True, data_only=True)
     try:
-        zeilen = list(wb.worksheets[0].iter_rows(values_only=True))
+        blaetter = [(ws.title, list(ws.iter_rows(values_only=True))) for ws in wb.worksheets]
     finally:
         wb.close()
-    for i, z in enumerate(zeilen[:20]):
-        kopf = [str(c).strip() if c is not None else "" for c in z]
-        if all(s in kopf for s in SPALTEN.values()):
-            idx = {k: kopf.index(s) for k, s in SPALTEN.items()}
+    for _, zeilen in blaetter:
+        for i, z in enumerate(zeilen[:20]):
+            idx = _kopf_index(z)
+            if idx is None:
+                continue
             daten = []
             for nr, r in enumerate(zeilen[i + 1:], start=i + 2):
                 if not any(c not in (None, "") for c in r):
                     continue
-                wert = {k: (r[j] if j < len(r) else None) for k, j in idx.items()}
-                wert = {k: ("" if v is None else str(v).strip()) for k, v in wert.items()} | {"blz": _blz(wert["blz"])}
+                roh = {k: (r[j] if j < len(r) else None) for k, j in idx.items()}
+                wert = {k: ("" if v is None else str(v).strip()) for k, v in roh.items()}
+                wert["blz"] = _blz(roh["blz"])
                 wert["zeile"] = nr
                 daten.append(wert)
             return daten
-    raise ValueError(f"{pfad.name}: Kopfzeile mit den Spalten {', '.join(SPALTEN.values())} nicht in den ersten 20 Zeilen gefunden. "
-                     f"Hat RAITEC das Format geändert? Datei in Excel ansehen.")
+    erwartet = "; ".join(" oder ".join(n) for n in SPALTEN.values())
+    raise ValueError(f"{pfad.name}: keine Kopfzeile mit den Spalten {erwartet} in den ersten 20 Zeilen eines Blatts "
+                     f"(Blätter: {', '.join(b for b, _ in blaetter)}). Hat RAITEC das Format geändert? Datei in Excel ansehen; "
+                     f"neue Spaltennamen in qc/empfaenger.py bei SPALTEN ergänzen.")
 
 
 def _hatte_bericht(cfg: Config):

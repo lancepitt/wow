@@ -117,6 +117,7 @@ class Config:
     # Ziel der Ablage (Berichte, Mails, Exporte): Ordner 02_Ergebnisse der Studie, neben dem Pipeline-Ordner; änderbar per QC_ABLAGE_DIR
     ablage_dir: Path = Path(os.environ.get("QC_ABLAGE_DIR", BASE.parent / "02_Ergebnisse"))
     survey_id: int = 0                  # 0 = erste Umfrage des Projekts; für einzelne Umfragen siehe surveys()
+    projekt: str = "rlb_rb"             # alter Projektname, wird noch von qc/manifest.py gelesen
 
     def __post_init__(self):
         self.monat = self.monat or vormonat()
