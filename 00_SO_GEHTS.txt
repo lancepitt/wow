@@ -1,13 +1,10 @@
 Quick Checks: Umstellung auf Share und Vorlage (Stand 27.11.2026)
 
-1. Kein Lauf aktiv, Notebook geschlossen.
+1. Kein Lauf aktiv, Notebook geschlossen. Empfohlen: 02_After Sales\04_Pipeline vorher irgendwohin kopieren
+   (ohne data, output), damit der alte Stand da ist.
 
-2. Den ganzen Text aus BOT_ANWEISUNG.txt in den Chat des Agenten einfügen.
-   Der Agent sichert zuerst den Pipeline-Ordner, verschiebt die .env ins Benutzerprofil
-   und meldet dann: Sicherung fertig, mit der Liste der Dateien.
-
-3. Erst jetzt die Dateien von Hand ersetzen bzw. neu anlegen. Inhalt jeweils auf GitHub mit
-   "Copy raw file" kopieren, Datei komplett ersetzen, speichern:
+2. Dateien von Hand ersetzen bzw. neu anlegen. Inhalt jeweils auf GitHub mit "Copy raw file" kopieren,
+   Datei komplett ersetzen, speichern:
 
    02_After Sales\04_Pipeline\qc\  (ersetzen)   anonymisierung.py, kundendaten.py, pipeline.py, versand.py
    02_After Sales\04_Pipeline\qc\  (neu)        sperre.py, empfaenger.py, teilberichte.py
@@ -15,10 +12,14 @@ Quick Checks: Umstellung auf Share und Vorlage (Stand 27.11.2026)
                                                 anreden_korrektur.csv, vornamen_frau.txt, vornamen_herr.txt
    02_Quick Checks neu\ (neu)                   README.md
 
-   pdf_bericht.py liegt schon seit 26.11. in qc\ (sonst hält der Agent an).
+   pdf_bericht.py liegt seit 26.11. in qc\. Falls nicht: auch anlegen.
 
-4. Dem Agenten "fertig" schreiben. Er prüft die Dateien gegen die Sicherung und macht den Rest
-   (Einstellungen, Notebook, Ordner, Vorlage, Prüfung). Er hält bei jeder Abweichung an.
+3. Zugangsdaten: 02_After Sales\04_Pipeline\.env nach %USERPROFILE%\QuickChecks\.env verschieben
+   (Ordner QuickChecks vorher anlegen). Bleibt sie liegen, läuft alles weiter, nur mit Warnung.
+
+4. Den ganzen Text aus BOT_ANWEISUNG.txt in den Chat des Agenten einfügen. Er prüft, ob alle Dateien da sind,
+   und macht dann: Einstellungen, Notebook, Ordner, Vorlage, Schlussprüfung. Bei jeder Abweichung hält er an,
+   kopiert nichts zurück und wartet.
 
 5. Danach selbst: Kernel neu starten, Testlauf mit TEST_BLZ = ["34016"] und MAIL_TEST_AN = eigene Adresse.
    Dann TEST_BLZ = [] und MAIL_TEST_AN = "" setzen.

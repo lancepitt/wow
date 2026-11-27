@@ -5,103 +5,39 @@ Schritt im Chat ab. Alle Pfade unten sind relativ zum Ordner `02_Quick Checks ne
 
 Abkürzungen:
 - `PL` = `02_After Sales\04_Pipeline`
-- `SI` = `02_After Sales\99_Archiv\2026-11-27_vor_Umbau\04_Pipeline` (die Sicherung aus Schritt 0)
 
-Die neuen Dateien bringt Dennis selbst von Hand an ihren Platz (Schritt 3). Du ersetzt keine Datei aus Schritt 3 selbst.
+Dennis hat die neuen Dateien schon selbst angelegt bzw. ersetzt (Liste in Schritt 1). Du änderst diese Dateien nicht.
+Deine Aufgabe: Einstellungen und Programmdateien anpassen, Notebook, Ordner, Vorlage, Schlussprüfung.
 
 ## Regeln
 
-1. Nichts löschen. Was weg soll, wird verschoben (nach `99_Archiv`). Einzige Ausnahme: siehe Schritt 2, `.env`.
-2. Den Inhalt von `.env` nie anzeigen, nicht zitieren, nicht in den Chat schreiben. Nur verschieben.
-3. Weicht etwas von dieser Anweisung ab (Datei fehlt, Suchtext nicht gefunden, Vergleich zeigt andere Unterschiede):
-   anhalten, genau beschreiben was du siehst, und auf Dennis warten. Nicht raten, nicht selbst anpassen.
-   Nicht als Abweichung zählen: Zeilenenden (CRLF oder LF) und Leerzeilen am Dateiende, weil die Dateien von GitHub kopiert
-   wurden.
+1. Nichts löschen. Was weg soll, wird verschoben (nach `99_Archiv`).
+2. Die Datei `.env` nicht öffnen, nicht anzeigen, nicht verschieben.
+3. Weicht etwas von dieser Anweisung ab (Datei fehlt, Suchtext nicht gefunden, Prüfung zeigt etwas anderes):
+   anhalten, genau beschreiben was du siehst, und auf Dennis warten. Nicht raten, nicht selbst anpassen, nichts zurückkopieren.
 4. Keine Notebook-Zellen ausführen, keine Pipeline-Schritte starten, nichts an LimeSurvey, Tibco, Outlook oder Mail. Nur die
-   Prüfung in Schritt 8.
+   Prüfung in Schritt 6.
 5. Nur die genannten Dateien ändern. Kein Umformatieren, keine Zeilenenden oder Kodierung ändern (UTF-8 bleibt UTF-8).
 
-## Schritt 0: Sicherung
+## Schritt 1: Vorbedingungen
 
-Zuerst prüfen, anhalten wenn nicht erfüllt:
-- `PL\qc\pdf_bericht.py` ist da (PDF-Bericht vom 26.11.).
-- Direkt in `02_Quick Checks neu` liegt noch keine `README.md`.
-- Die Dateien `PL\qc\sperre.py`, `PL\qc\empfaenger.py`, `PL\qc\teilberichte.py` gibt es noch nicht (sonst hat Dennis
-  schon Dateien ersetzt, bevor die Sicherung da ist).
+Prüfen, bei Abweichung anhalten:
+1. In `PL` liegt keine `LAEUFT_GERADE.txt` (sonst läuft gerade die Pipeline).
+2. Diese Dateien sind da und nicht leer (je Datei die Zeilenzahl melden):
+   - `PL\qc\`: `anonymisierung.py`, `kundendaten.py`, `pipeline.py`, `versand.py`, `sperre.py`, `empfaenger.py`,
+     `teilberichte.py`, `pdf_bericht.py`
+   - `PL\config\`: `umfragen.csv`, `teilberichte.csv`, `empfaenger_rollen.csv`, `anreden_korrektur.csv`, `vornamen_frau.txt`,
+     `vornamen_herr.txt`
+   - `README.md` direkt in `02_Quick Checks neu`
+3. `python -m py_compile` für die acht `.py`-Dateien oben meldet keinen Fehler (sonst fehlt beim Kopieren etwas).
+4. Stichprobe, dass es die neuen Fassungen sind: `PL\qc\versand.py` enthält `+43 732 6596 22248` und `outlook_angelegt.txt`;
+   `PL\qc\pipeline.py` enthält `from . import teilberichte`; `PL\qc\anonymisierung.py` enthält `zugang_laden`.
 
-Dann die Sicherung: Lege `02_After Sales\99_Archiv\2026-11-27_vor_Umbau\` an und kopiere dorthin den ganzen Ordner `PL`
-(ergibt `SI`) **ohne** die Unterordner `data`, `output`, `__pycache__` und **ohne** die Datei `.env`. Melde die Anzahl der
-kopierten Dateien.
-
-## Schritt 1: Läuft gerade etwas?
-
-Prüfe, ob in `PL` eine Datei `LAEUFT_GERADE.txt` liegt. Falls ja: anhalten und melden.
-
-## Schritt 2: Zugangsdaten ins Benutzerprofil
-
-1. Lege den Ordner `%USERPROFILE%\QuickChecks\` an (z. B. `C:\Users\<Kennung>\QuickChecks\`).
-2. Verschiebe `PL\.env` nach `%USERPROFILE%\QuickChecks\.env`. Existiert dort schon eine `.env`: anhalten und melden.
-3. Prüfe nur, dass die Datei am neuen Ort existiert und nicht leer ist (Größe in Byte melden, Inhalt nicht).
-4. In `PL\.env.example` ganz oben diese drei Zeilen einfügen (der Rest bleibt):
-
-```
-# Vorlage für die Zugangsdaten. NICHT im Studienordner ausfüllen (auf dem Share für alle lesbar).
-# Kopieren nach %USERPROFILE%\QuickChecks\.env (z. B. C:\Users\<Kennung>\QuickChecks\.env) und dort ausfüllen.
-# Andere Ablage: Umgebungsvariable QC_ZUGANG auf den vollständigen Dateipfad setzen.
-```
-
-## Schritt 3: Dennis ersetzt die Dateien von Hand, du prüfst
-
-Melde Dennis jetzt, dass die Sicherung fertig ist, und gib ihm diese Liste. Dann **warten**, bis Dennis „fertig“ schreibt.
-
-Ersetzen (Datei gibt es schon):
-- `PL\qc\anonymisierung.py`
-- `PL\qc\kundendaten.py`
-- `PL\qc\pipeline.py`
-- `PL\qc\versand.py`
-
-Neu anlegen:
-- `PL\qc\sperre.py`, `PL\qc\empfaenger.py`, `PL\qc\teilberichte.py`
-- `PL\config\umfragen.csv`, `PL\config\teilberichte.csv`, `PL\config\empfaenger_rollen.csv`,
-  `PL\config\anreden_korrektur.csv`, `PL\config\vornamen_frau.txt`, `PL\config\vornamen_herr.txt`
-- `README.md` direkt in `02_Quick Checks neu`
-
-Wenn Dennis „fertig“ schreibt, prüfen:
-1. Alle 14 Dateien sind da und nicht leer. Melde je Datei die Zeilenzahl.
-2. `python -m py_compile` für die sieben `.py`-Dateien oben meldet keinen Fehler (sonst ist beim Kopieren etwas verloren
-   gegangen: anhalten). Den dabei entstehenden Ordner `__pycache__` nicht beachten.
-3. Die vier ersetzten Dateien mit ihrer alten Fassung in `SI` vergleichen. Erlaubt sind **nur** diese Unterschiede:
-
-| Datei | Alt (Sicherung) | Erlaubte Unterschiede alt zu neu |
-|---|---|---|
-| `PL\qc\anonymisierung.py` | `SI\qc\anonymisierung.py` | Zeile `from dotenv import load_dotenv` entfällt; Import aus `.config` zusätzlich `ZUGANG_PROFIL` und `zugang_laden`; neue Zeile `from .sperre import gesperrt`; zweimal `load_dotenv()` wird `zugang_laden()`; Fehlertext „Fehlende Variablen in .env“ wird „Fehlende Zugangsdaten ...“; neu `@gesperrt("Anonymisierung")` und `@gesperrt("Freigabe übernehmen")` |
-| `PL\qc\kundendaten.py` | `SI\qc\kundendaten.py` | neu `from .sperre import gesperrt` und `@gesperrt("Tibco-Abruf")` |
-| `PL\qc\pipeline.py` | `SI\qc\pipeline.py` | neu `from .sperre import gesperrt` und `@gesperrt("Berichte")`; zwei neue Kommentarzeilen „# Teilberichte …“ über `FORMATE`; neuer Block `if "xlsx" in formate:` mit `from . import teilberichte` direkt nach der Zeile `log(f"PDF-Berichte: ...")` |
-| `PL\qc\versand.py` | `SI\qc\versand.py` | siehe unten |
-
-**`versand.py` genau prüfen.** Die neue Fassung ändert nur diese Stellen:
-- Kopfkommentar: der Satz „Empfänger stehen in ... erzeugt von tools/empfaenger_import.py).“ wird zu zwei Zeilen über RAITEC.
-- Imports: neu `import getpass`, `from datetime import datetime`, `from .sperre import gesperrt`.
-- `SIGNATUR`: Telefonnummer `+43 732 6596 22235` wird `+43 732 6596 22248`.
-- Funktion `lade_empfaenger` (doppelte Zeilen, neuer Fehlertext).
-- neu: `ANREDE_NEUTRAL`, `_ANREDE_FORM` und Funktion `pruefe_anrede` (vor `def betreff`).
-- Funktion `erstelle_entwuerfe` (neu `@gesperrt("Mail-Entwürfe")` darüber; im Inneren Merkdatei `outlook_angelegt.txt`,
-  `banken_ohne_standardmail`, Anrede-Prüfung, `anreden_pruefen.csv`).
-
-Alles andere muss **zeichengleich** sein: `ABSENDER`, die Lesehilfe-Pfade, `MONATE`, `PORTAL`, `WORKING`, `EINLEITUNG`,
-`KPI_ZEILEN` und die Funktionen `monat_text`, `betreff`, `mail_html`, `schreibe_eml`. Einzige geduldete Abweichung dort: das
-eine Zeichen vor „wir helfen Ihnen gerne weiter“ in `mail_html` (in der neuen Fassung ein Gedankenstrich „–“). Abweichung dort
-melden, aber nicht anhalten. Steht die alte Telefonnummer nicht wie oben in der Datei oder weicht sonst etwas ab: anhalten.
-
-Gibt es weitere Unterschiede: anhalten und melden (dann ist die Datei auf dem Rechner eine andere Fassung).
-
-Weicht eine Datei ab: anhalten und melden. Nicht selbst zurückkopieren, Dennis entscheidet.
-
-## Schritt 4: Änderungen in bestehenden Dateien (Suchen und Ersetzen)
+## Schritt 2: Änderungen in bestehenden Dateien (Suchen und Ersetzen)
 
 Jeden Suchtext genau einmal finden. Wird er nicht oder mehrfach gefunden: anhalten und melden.
 
-### 4a `PL\qc\config.py`
+### 2a `PL\qc\config.py`
 
 **(1)** Suchen: den Block von der Zeile `# Ein Projekt wertet mehrere Umfragen gemeinsam aus` bis zur schließenden `}` des
 Wörterbuchs `PROJEKTE` (direkt vor `def text_spalten`). Er sieht so aus:
@@ -215,7 +151,17 @@ durch `/ steuerung.umfragen()[self.survey_id]["altdaten_excel"])`
 **Kontrolle:** Danach darf `PROJEKTE` und `self.projekt` in `PL\qc\config.py` nicht mehr vorkommen. Suche außerdem in allen
 Dateien unter `PL\qc\` und im Notebook nach `PROJEKTE` und `projekt=`: jeden Fund melden, nichts ändern.
 
-### 4b `PL\qc\steuerung.py`
+### 2b `PL\.env.example`
+
+In `PL\.env.example` ganz oben diese drei Zeilen einfügen (der Rest bleibt):
+
+```
+# Vorlage für die Zugangsdaten. NICHT im Studienordner ausfüllen (auf dem Share für alle lesbar).
+# Kopieren nach %USERPROFILE%\QuickChecks\.env (z. B. C:\Users\<Kennung>\QuickChecks\.env) und dort ausfüllen.
+# Andere Ablage: Umgebungsvariable QC_ZUGANG auf den vollständigen Dateipfad setzen.
+```
+
+### 2c `PL\qc\steuerung.py`
 
 **(1)** Im Kopfkommentar ersetzen:
 `  einstellungen.csv       Schwellenwerte und Schalter`
@@ -264,7 +210,7 @@ def umfragen():
     return out
 ```
 
-### 4c `PL\qc\limesurvey.py`
+### 2d `PL\qc\limesurvey.py`
 
 1. Zeile `from dotenv import load_dotenv` entfernen.
 2. Ersetzen `from .config import Config` durch die zwei Zeilen
@@ -276,16 +222,16 @@ def umfragen():
 
 Kontrolle: `load_dotenv` kommt in `limesurvey.py` nicht mehr vor.
 
-### 4d `PL\qc\ablage.py`
+### 2e `PL\qc\ablage.py`
 
-(`versand.py` wird in Schritt 3 als Ganzes ersetzt und hier nicht mehr bearbeitet.)
+(`versand.py` hat Dennis als Ganzes ersetzt, sie wird hier nicht bearbeitet.)
 
 Direkt unter der Zeile, die mit `from .config import` beginnt, die Zeile `from .sperre import gesperrt` einfügen. Direkt über
 `def lege_ab(` einfügen: `@gesperrt("Ablage")`.
 
 Fehlt die Funktion oder die Import-Zeile: anhalten und melden. Sonst in dieser Datei nichts ändern.
 
-### 4e `PL\config\einstellungen.csv`
+### 2f `PL\config\einstellungen.csv`
 
 Am Ende zwei Zeilen anhängen (Semikolon getrennt, gleiche Kodierung wie die Datei):
 
@@ -296,7 +242,7 @@ kontakte_muster;rbgooe_quick_checks_*.csv;Dateinamen der Tibco-Kontakte in data/
 
 Stehen `gruppe` oder `kontakte_muster` schon in der Datei: anhalten und melden.
 
-### 4f `PL\QuickChecks_Pipeline.ipynb`
+### 2g `PL\QuickChecks_Pipeline.ipynb`
 
 Im Notebook-Editor von VS Code bearbeiten. Keine Zelle ausführen, keine Ausgaben löschen, keine anderen Zellen ändern. Wird die
 `.ipynb` stattdessen als JSON-Text bearbeitet, muss jeder Backslash doppelt stehen (`%USERPROFILE%\\QuickChecks\\.env`) und
@@ -456,7 +402,7 @@ else:
 Kontrolle: Schritt 8 besteht jetzt aus Markdown 8/8a, Code `aus_raitec`, Markdown 8b, Code `erstelle_entwuerfe` (unverändert,
 `trocken=True`), Markdown 8c, Code `OUTLOOK_ENTWUERFE`; danach `## 9. Ablage` mit ihrer Code-Zelle und am Ende `## 10.`.
 
-## Schritt 5: Vorlage- und Versionsdatei
+## Schritt 3: Vorlage- und Versionsdatei
 
 Lege `PL\VORLAGE_VERSION.txt` an mit diesem Inhalt:
 
@@ -469,7 +415,7 @@ Version 2: Empfängerliste aus RAITEC (qc/empfaenger.py, config/empfaenger_rolle
            Teilberichte (qc/teilberichte.py, config/teilberichte.csv: Bericht 34000 mit angehakten RLB- bzw. HYPO-Bankstellen).
 ```
 
-## Schritt 6: Ordner aufräumen (nur verschieben)
+## Schritt 4: Ordner aufräumen (nur verschieben)
 
 Lege `02_After Sales\99_Archiv\Pipeline_alt\` an. Verschiebe, soweit vorhanden (Fehlendes nur melden):
 
@@ -504,7 +450,7 @@ dem Share nicht gibt. Prüfe:
 
 Falls `.gitignore` in `PL` existiert und `LAEUFT_GERADE.txt` dort nicht steht: die Zeile `LAEUFT_GERADE.txt` anhängen.
 
-## Schritt 7: Vorlage mit Pipeline füllen
+## Schritt 5: Vorlage mit Pipeline füllen
 
 Ziel: `_Vorlage_Studie\04_Pipeline\`. Existiert dieser Ordner schon und ist nicht leer: anhalten und melden.
 
@@ -526,7 +472,7 @@ survey_id;name;altdaten_excel
 5. Im Notebook `_Vorlage_Studie\04_Pipeline\QuickChecks_Pipeline.ipynb` alle Zellausgaben leeren (VS Code: „Clear All
    Outputs“, dann speichern). Nur in der Vorlage, nicht in `PL`.
 
-## Schritt 8: Prüfen (ohne Pipeline-Lauf)
+## Schritt 6: Prüfen (ohne Pipeline-Lauf)
 
 Im Terminal, mit dem Python des Kernels `quickchecks`, im Ordner `PL`:
 
@@ -557,7 +503,7 @@ Erwartet:
 
 Anders: melden, nichts reparieren.
 
-## Schritt 9: Abschluss
+## Schritt 7: Abschluss
 
 1. Melde eine Liste: jede geänderte, neue und verschobene Datei mit altem und neuem Ort, plus alles, wo du angehalten oder
    etwas übersprungen hast.
