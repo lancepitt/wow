@@ -1,511 +1,54 @@
-# Anweisung für den Agenten: Quick Checks für Share und Vorlage umstellen (Stand 27.11.2026)
+# Anweisung für den Agenten: Ordner umstellen (Stand 27.11.2026)
 
-Du arbeitest im VS-Code-Arbeitsbereich `LimeSurveyAPI` auf Windows. Arbeite die Schritte der Reihe nach ab und hake jeden
-Schritt im Chat ab. Alle Pfade unten sind relativ zum Ordner `02_Quick Checks neu`.
-
-Abkürzungen:
-- `PL` = `02_After Sales\04_Pipeline`
-
-Dennis hat die neuen Dateien schon selbst angelegt bzw. ersetzt (Liste in Schritt 1). Du änderst diese Dateien nicht.
-Deine Aufgabe: Einstellungen und Programmdateien anpassen, Notebook, Ordner, Vorlage, Schlussprüfung.
+Du arbeitest im VS-Code-Arbeitsbereich `LimeSurveyAPI` auf Windows. Alle Pfade sind relativ zum Ordner
+`02_Quick Checks neu`. `PL` = `02_After Sales\04_Pipeline`.
 
 ## Regeln
 
-1. Nichts löschen. Was weg soll, wird verschoben (nach `99_Archiv`).
-2. Die Datei `.env` nicht öffnen, nicht anzeigen, nicht verschieben.
-3. Weicht etwas von dieser Anweisung ab (Datei fehlt, Suchtext nicht gefunden, Prüfung zeigt etwas anderes):
-   anhalten, genau beschreiben was du siehst, und auf Dennis warten. Nicht raten, nicht selbst anpassen, nichts zurückkopieren.
-4. Keine Notebook-Zellen ausführen, keine Pipeline-Schritte starten, nichts an LimeSurvey, Tibco, Outlook oder Mail. Nur die
-   Prüfung in Schritt 6.
-5. Nur die genannten Dateien ändern. Kein Umformatieren, keine Zeilenenden oder Kodierung ändern (UTF-8 bleibt UTF-8).
-
-## Schritt 1: Vorbedingungen
-
-Prüfen, bei Abweichung anhalten:
-1. In `PL` liegt keine `LAEUFT_GERADE.txt` (sonst läuft gerade die Pipeline).
-2. Diese Dateien sind da und nicht leer (je Datei die Zeilenzahl melden):
-   - `PL\qc\`: `anonymisierung.py`, `kundendaten.py`, `pipeline.py`, `versand.py`, `sperre.py`, `empfaenger.py`,
-     `teilberichte.py`, `pdf_bericht.py`
-   - `PL\config\`: `umfragen.csv`, `teilberichte.csv`, `empfaenger_rollen.csv`, `anreden_korrektur.csv`, `vornamen_frau.txt`,
-     `vornamen_herr.txt`
-   - `README.md` direkt in `02_Quick Checks neu`
-3. `python -m py_compile` für die acht `.py`-Dateien oben meldet keinen Fehler (sonst fehlt beim Kopieren etwas).
-4. Stichprobe, dass es die neuen Fassungen sind: `PL\qc\versand.py` enthält `+43 732 6596 22248` und `outlook_angelegt.txt`;
-   `PL\qc\pipeline.py` enthält `from . import teilberichte`; `PL\qc\anonymisierung.py` enthält `zugang_laden`.
-
-## Schritt 2: Änderungen in bestehenden Dateien (Suchen und Ersetzen)
-
-Jeden Suchtext genau einmal finden. Wird er nicht oder mehrfach gefunden: anhalten und melden.
-
-### 2a `PL\qc\config.py`
-
-**(1)** Suchen: den Block von der Zeile `# Ein Projekt wertet mehrere Umfragen gemeinsam aus` bis zur schließenden `}` des
-Wörterbuchs `PROJEKTE` (direkt vor `def text_spalten`). Er sieht so aus:
-
-```python
-# Ein Projekt wertet mehrere Umfragen gemeinsam aus (wie die Excel: alle Dateien im Ordner Befragungsdaten).
-# HYPO-Kunden stehen unter dem BLZ 34000 und sind über die Kostenstelle (> 350) von den RLB-Stellen getrennt.
-PROJEKTE = {
-    "rlb_rb": {
-        "surveys": {
-            755359: {"name": "RLB_RB", "excel": "results-survey755359_RLB_RB_anonymisiert.xlsx"},
-            655359: {"name": "HYPO", "excel": "results-survey655359_HYPO_anonymisiert.xlsx"},
-        },
-        "gruppe": "RBG OÖ",
-        "banken_csv": BASE / "config" / "banken.csv",
-        "kontakte_muster": "rbgooe_quick_checks_*.csv",
-    },
-}
-```
-
-Stehen in `PROJEKTE` andere Umfrage-IDs, Namen, Gruppe oder ein anderes Kontaktmuster als oben: anhalten und melden.
-Ersetzen durch:
-
-```python
-# Die Umfragen der Studie stehen in config/umfragen.csv, Vergleichsgruppe und Kontaktmuster in config/einstellungen.csv.
-# Alle Pfade hängen an BASE (dem Ordner 04_Pipeline): Der ganze Studienordner lässt sich verschieben oder kopieren.
-# HYPO-Kunden stehen unter dem BLZ 34000 und sind über die Kostenstelle (> 350) von den RLB-Stellen getrennt.
-
-# Zugangsdaten liegen nicht im Studienordner (auf dem Share für alle lesbar), sondern im Benutzerprofil.
-ZUGANG_PROFIL = Path.home() / "QuickChecks" / ".env"
-_gewarnt = False
-
-
-def zugang_laden():
-    """Lädt die Zugangsdaten und gibt die verwendete Datei zurück (None, wenn keine gefunden).
-
-    Reihenfolge: Datei aus der Umgebungsvariable QC_ZUGANG, dann %USERPROFILE%\\QuickChecks\\.env, zuletzt .env im
-    Pipeline-Ordner (nur noch als Übergang, mit Warnung). Bereits gesetzte Umgebungsvariablen werden nicht überschrieben.
-    """
-    from dotenv import load_dotenv
-
-    global _gewarnt
-    kandidaten = [Path(os.environ["QC_ZUGANG"])] if os.environ.get("QC_ZUGANG") else []
-    kandidaten += [ZUGANG_PROFIL, BASE / ".env"]
-    for pfad in kandidaten:
-        if pfad.is_file():
-            if pfad == BASE / ".env" and not _gewarnt:
-                _gewarnt = True
-                print(f"WARNUNG: Zugangsdaten liegen im Studienordner ({pfad}). Auf dem Share kann sie jeder lesen; "
-                      f"bitte nach {ZUGANG_PROFIL} verschieben.")
-            load_dotenv(pfad, override=False)
-            return pfad
-    return None
-```
-
-Zwischen diesem Block und `def text_spalten` stehen zwei Leerzeilen.
-
-**(2)** In der Klasse `Config` die Zeile `    projekt: str = "rlb_rb"` entfernen.
-
-**(3)** Direkt nach der Zeile, die mit `    kontakte_ab: str = _einstellung("kontakte_ab")` beginnt, einfügen:
-
-```python
-    gruppe: str = _einstellung("gruppe")                    # Name der Vergleichsgruppe, z. B. 'RBG OÖ'
-    kontakte_muster: str = _einstellung("kontakte_muster")  # Dateimuster der Tibco-Kontakte in data/kundendaten/
-```
-
-**(4)** Ersetzen `self.survey_id = next(iter(PROJEKTE[self.projekt]["surveys"]))`
-durch `self.survey_id = next(iter(steuerung.umfragen()))`
-
-**(5)** Ersetzen `return list(PROJEKTE[self.projekt]["surveys"])`
-durch `return list(steuerung.umfragen())`
-
-**(6)** Suchen:
-
-```python
-    def survey_name(self):
-        return PROJEKTE[self.projekt]["surveys"][self.survey_id]["name"]
-    @property
-    def gruppe(self):
-        return PROJEKTE[self.projekt]["gruppe"]
-
-    @property
-    def banken_csv(self):
-        return PROJEKTE[self.projekt]["banken_csv"]
-
-    @property
-    def kontakte_muster(self):
-        return PROJEKTE[self.projekt]["kontakte_muster"]
-```
-
-Ersetzen durch:
-
-```python
-    def survey_name(self):
-        return steuerung.umfragen()[self.survey_id]["name"]
-
-    @property
-    def banken_csv(self):
-        return BASE / "config" / "banken.csv"
-```
-
-**(7)** Ersetzen `/ PROJEKTE[self.projekt]["surveys"][self.survey_id]["excel"])`
-durch `/ steuerung.umfragen()[self.survey_id]["altdaten_excel"])`
-
-**(8)** Direkt nach der Zeile, die mit `    banken_mit_pdf: list = _aus_notebook("BANKEN_MIT_PDF"` beginnt, einfügen:
-
-```python
-    banken_ohne_standardmail: list = _aus_notebook("BANKEN_OHNE_STANDARDMAIL", [])  # keine Mail aus der Pipeline (eigene Mail von Hand)
-```
-
-**Kontrolle:** Danach darf `PROJEKTE` und `self.projekt` in `PL\qc\config.py` nicht mehr vorkommen. Suche außerdem in allen
-Dateien unter `PL\qc\` und im Notebook nach `PROJEKTE` und `projekt=`: jeden Fund melden, nichts ändern.
-
-### 2b `PL\.env.example`
-
-In `PL\.env.example` ganz oben diese drei Zeilen einfügen (der Rest bleibt):
-
-```
-# Vorlage für die Zugangsdaten. NICHT im Studienordner ausfüllen (auf dem Share für alle lesbar).
-# Kopieren nach %USERPROFILE%\QuickChecks\.env (z. B. C:\Users\<Kennung>\QuickChecks\.env) und dort ausfüllen.
-# Andere Ablage: Umgebungsvariable QC_ZUGANG auf den vollständigen Dateipfad setzen.
-```
-
-### 2c `PL\qc\steuerung.py`
-
-**(1)** Im Kopfkommentar ersetzen:
-`  einstellungen.csv       Schwellenwerte und Schalter`
-durch die zwei Zeilen
-
-```
-  umfragen.csv            Umfragen dieser Studie (LimeSurvey-ID, Name), werden gemeinsam ausgewertet
-  einstellungen.csv       Schwellenwerte, Schalter, Name der Vergleichsgruppe, Dateimuster der Tibco-Kontakte
-```
-
-**(2)** In der Funktion `werte()` nach der Zeile
-`        "gespraechsgrund_ausschluss": _zahl(e, "gespraechsgrund_ausschluss", 3),`
-einfügen:
-
-```python
-        "gruppe": _text(e, "gruppe"),
-        "kontakte_muster": _text(e, "kontakte_muster"),
-```
-
-**(3)** Direkt nach dem Ende der Funktion `werte()` (vor `def zusammenlegung_aufloesen`) einfügen, mit je zwei Leerzeilen
-davor und danach:
-
-```python
-def _text(e, name):
-    wert = e.get(name, "")
-    if not wert:
-        raise SteuerungsFehler(f"einstellungen.csv: '{name}' fehlt oder ist leer")
-    return wert
-
-
-def umfragen():
-    """{LimeSurvey-ID: {name, altdaten_excel}} aus umfragen.csv, in der Reihenfolge der Datei."""
-    out = {}
-    for z in lese("umfragen.csv", ("survey_id", "name")):
-        try:
-            sid = int(z["survey_id"])
-        except ValueError:
-            raise SteuerungsFehler(f"umfragen.csv: survey_id muss eine Zahl sein, steht aber '{z['survey_id']}'") from None
-        if sid in out:
-            raise SteuerungsFehler(f"umfragen.csv: survey_id {sid} steht doppelt")
-        if not z["name"]:
-            raise SteuerungsFehler(f"umfragen.csv: Für {sid} fehlt der Name")
-        out[sid] = {"name": z["name"], "altdaten_excel": z.get("altdaten_excel", "")}
-    if not out:
-        raise SteuerungsFehler("umfragen.csv: keine Umfrage eingetragen")
-    return out
-```
-
-### 2d `PL\qc\limesurvey.py`
-
-1. Zeile `from dotenv import load_dotenv` entfernen.
-2. Ersetzen `from .config import Config` durch die zwei Zeilen
-   `from .config import ZUGANG_PROFIL, Config, zugang_laden` und `from .sperre import gesperrt`.
-3. In `client_from_env()` ersetzen `load_dotenv()` durch `zugang_laden()`.
-4. Ersetzen `raise LimeSurveyError(f"Fehlende Variablen in .env: {', '.join(fehlt)}")`
-   durch `raise LimeSurveyError(f"Fehlende Zugangsdaten ({', '.join(fehlt)}). Eintragen in {ZUGANG_PROFIL} (Vorlage: .env.example)")`
-5. Direkt über der Zeile `def export_antworten(` (gleiche Einrückung, also ganz links) einfügen: `@gesperrt("LimeSurvey-Export")`
-
-Kontrolle: `load_dotenv` kommt in `limesurvey.py` nicht mehr vor.
-
-### 2e `PL\qc\ablage.py`
-
-(`versand.py` hat Dennis als Ganzes ersetzt, sie wird hier nicht bearbeitet.)
-
-Direkt unter der Zeile, die mit `from .config import` beginnt, die Zeile `from .sperre import gesperrt` einfügen. Direkt über
-`def lege_ab(` einfügen: `@gesperrt("Ablage")`.
-
-Fehlt die Funktion oder die Import-Zeile: anhalten und melden. Sonst in dieser Datei nichts ändern.
-
-### 2f `PL\config\einstellungen.csv`
-
-Am Ende zwei Zeilen anhängen (Semikolon getrennt, gleiche Kodierung wie die Datei):
-
-```
-gruppe;RBG OÖ;Name der Vergleichsgruppe in Berichten und Mails
-kontakte_muster;rbgooe_quick_checks_*.csv;Dateinamen der Tibco-Kontakte in data/kundendaten/ (* = Kontaktmonat)
-```
-
-Stehen `gruppe` oder `kontakte_muster` schon in der Datei: anhalten und melden.
-
-### 2g `PL\QuickChecks_Pipeline.ipynb`
-
-Im Notebook-Editor von VS Code bearbeiten. Keine Zelle ausführen, keine Ausgaben löschen, keine anderen Zellen ändern. Wird die
-`.ipynb` stattdessen als JSON-Text bearbeitet, muss jeder Backslash doppelt stehen (`%USERPROFILE%\\QuickChecks\\.env`) und
-jedes `"` im Code als `\"` stehen, sonst ist die Datei kaputt. Danach prüfen, dass sich das Notebook in VS Code normal öffnet.
-
-**Markdown-Zellen**
-
-1. Ersetzen `Zugänge stehen in der `.env`.` durch
-   `Zugänge stehen im Benutzerprofil unter `%USERPROFILE%\QuickChecks\.env` (Vorlage `.env.example`), nicht im Studienordner.`
-   und als neue Zeile direkt dahinter:
-   `Während ein Schritt läuft, liegt `LAEUFT_GERADE.txt` im Pipeline-Ordner; ein zweiter Lauf wartet dann mit einer Meldung.`
-2. Ersetzen `(Zugang in der `.env` nötig)` durch `(Zugang in `%USERPROFILE%\QuickChecks\.env` nötig)`.
-3. Ersetzen `Zugang in der `.env` (` durch `Zugang in `%USERPROFILE%\QuickChecks\.env` (`.
-4. Ersetzen `Die Zelle muss mit `# EINSTELLUNGEN` beginnen, Hilfsprogramme lesen sie ebenfalls.`
-   durch `Die Zelle muss mit `# EINSTELLUNGEN` beginnen.` (falls schon so: überspringen und melden).
-5. In der ersten Zelle (`# Quick Checks Beratungsqualität: Monatslauf`) ersetzen
-   `8 Maildateien (es wird nichts versendet), 9 Ablage in `02_Ergebnisse`.` durch diese drei Zeilen:
-
-```
-8 Empfänger und Mails (Outlook-Entwürfe, es wird nichts versendet), 9 Ablage in `02_Ergebnisse`, 10 Schritte von Hand
-(SMART BI, Mail an 34000, Versand).
-
-Der Berichtsmonat ist automatisch der **Vormonat**: Ein Lauf am 01.12. wertet November aus.
-```
-
-6. In der Zelle `## Einstellungen` direkt unter der Tabellenzeile, die mit `| `BERICHT_ANHAENGEN` |` beginnt, vier Zeilen
-   anfügen:
-
-```
-| `BANKEN_OHNE_STANDARDMAIL` | Banken, deren Mail von Hand geschrieben wird (34000: RLB OÖ mit PDF-Bericht). |
-| `EMPFAENGER_AUS_RAITEC` | `True`: Empfängerliste vor den Mails aus der RAITEC-Liste neu aufbauen (Schritt 8a). |
-| `OUTLOOK_ENTWUERFE` | `True`: Mails als Outlook-Entwürfe anlegen (Schritt 8c), je Monat nur einmal. Nie Versand. |
-| `MAIL_TEST_AN` | Eigene Adresse: alle Entwürfe gehen an sie, Betreff mit `[TEST]`. Im Testlauf (`TEST_BLZ`) nötig für Entwürfe. |
-```
-
-6b. In der Markdown-Zelle `## 6. Berichte erzeugen` ans Ende (direkt nach `diese Banken.`, neue Zeile) anfügen:
-
-```
-Dazu Teilberichte laut `config/teilberichte.csv`: der Excel-Bericht von 34000 noch zweimal, im Dashboard KST mit vorab
-angehakten RLB-Bankstellen (KST bis 350) bzw. HYPO-Bankstellen (KST über 350).
-```
-
-**Einstellungszelle** (`# EINSTELLUNGEN FÜR DEN MONATSLAUF`)
-
-7. Direkt unter der Zeile `BANKEN_MIT_PDF = ["34000"]  # bekommen statt der Excel-Datei ein PDF` einfügen:
-   `BANKEN_OHNE_STANDARDMAIL = ["34000"]  # keine Mail aus der Pipeline, eigene Mail von Hand`
-8. Direkt unter der Zeile, die mit `BERICHT_ANHAENGEN = ` beginnt, einfügen:
-
-```python
-EMPFAENGER_AUS_RAITEC = True  # True: data/versand/empfaenger.csv aus der RAITEC-Liste neu aufbauen
-OUTLOOK_ENTWUERFE = True  # True: Outlook-Entwürfe anlegen (nie Versand), je Monat nur einmal
-MAIL_TEST_AN = ""  # eigene Adresse für Testentwürfe, leer = echte Empfänger
-```
-
-Steht `BANKEN_MIT_PDF` mit einem anderen Wert als `["34000"]` da: anhalten und melden.
-
-**Code-Zelle direkt nach der Einstellungszelle** (beginnt mit `import json`)
-
-9. Ersetzen `banken_ohne_bericht=BANKEN_OHNE_BERICHT, banken_mit_pdf=BANKEN_MIT_PDF)` durch die zwei Zeilen
-
-```python
-banken_ohne_bericht=BANKEN_OHNE_BERICHT, banken_mit_pdf=BANKEN_MIT_PDF,
-             banken_ohne_standardmail=BANKEN_OHNE_STANDARDMAIL)
-```
-
-   (die zweite Zeile mit 13 Leerzeichen eingerückt, wie die Zeile `ausgeschlossene_blz=...` darüber).
-10. Ersetzen die Zeile `print(f"Berichtsmonat: {cfg.monat} | Kontakte ab {cfg.kontakte_ab} | Ausgabe: {cfg.output_dir}")`
-    durch:
-
-```python
-from datetime import date
-print(f"Berichtsmonat: {cfg.monat}" + ("" if BERICHTSMONAT else f" (Vormonat von heute, {date.today():%d.%m.%Y})")
-      + f" | Kontakte ab {cfg.kontakte_ab} | Ausgabe: {cfg.output_dir}")
-```
-
-**Schritt 8 neu aufbauen.** Ausgangslage: eine Markdown-Zelle `## 8. Maildateien vorbereiten`, darunter die Code-Zelle, die mit
-`from qc.versand import erstelle_entwuerfe` beginnt (diese Code-Zelle bleibt unverändert). Sieht es anders aus: anhalten.
-
-11. Den ganzen Inhalt der Markdown-Zelle `## 8. Maildateien vorbereiten` ersetzen durch:
-
-```
-## 8. Empfänger und Mails
-
-### 8a. Empfängerliste aus RAITEC
-
-Vorher die aktuelle Liste im RAITEC Data-Hub (Ansprechpartner) herunterladen und als
-`data/versand/RAITEC Data-Hub_Ansprechpartner.xlsx` speichern (bestehende Datei ersetzen, Namen gleich lassen).
-
-Übernommen werden die Rollen aus `config/empfaenger_rollen.csv`, je Bank und Adresse nur einmal, ohne
-`BANKEN_OHNE_STANDARDMAIL`. Herr oder Frau ergibt sich aus dem Vornamen (`config/vornamen_frau.txt`,
-`config/vornamen_herr.txt`); unbekannte Vornamen bekommen „Sehr geehrte Damen und Herren“ und werden unten genannt. Dann den
-Namen in die passende Liste eintragen und die Zelle erneut ausführen. Feste Ausnahmen (z. B. mit Titel) je Adresse in
-`config/anreden_korrektur.csv`. Erstbericht oder Folgebericht ergibt sich aus früheren Berichten der Bank.
-Die alte Liste wird nach `data/versand/archiv/` kopiert, jede RAITEC-Zeile steht mit Entscheidung in
-`Versand/empfaenger_aufbau.csv`.
-```
-
-12. Direkt **unter** dieser Markdown-Zelle (also vor der Code-Zelle mit `erstelle_entwuerfe`) zwei neue Zellen einfügen:
-    zuerst eine Code-Zelle
-
-```python
-from qc.empfaenger import aus_raitec
-
-if EMPFAENGER_AUS_RAITEC:
-    aufbau = aus_raitec(cfg)
-else:
-    print("EMPFAENGER_AUS_RAITEC = False: bestehende data/versand/empfaenger.csv wird verwendet.")
-```
-
-    dann eine Markdown-Zelle
-
-```
-### 8b. Vorschau
-
-Je Empfänger entstehen eine `.eml`-Datei, eine HTML-Vorschau je Mailart und ein Eintrag in `entwuerfe.csv`; doppelte Zeilen
-in `empfaenger.csv` werden übersprungen. Vor Schritt 8c `Versand/Vorschau_*.html` und `Versand/anreden_pruefen.csv` ansehen
-(Auffällige oben) und falsche Anreden über die Vornamenslisten oder `config/anreden_korrektur.csv` korrigieren.
-```
-
-13. Direkt **unter** der Code-Zelle mit `erstelle_entwuerfe` (vor `## 9. Ablage`) zwei neue Zellen einfügen: zuerst eine
-    Markdown-Zelle
-
-```
-### 8c. Outlook-Entwürfe
-
-Legt jede Mail als Entwurf im Outlook dieses Rechners an (Absender `marktforschung@rlbooe.at`, Lesehilfe im Anhang). Es wird
-nichts versendet. Je Monat nur einmal: Die Merkdatei `Versand/outlook_angelegt.txt` verhindert doppelte Entwürfe. Sollen die
-Entwürfe neu angelegt werden, erst die alten in Outlook löschen, dann die Merkdatei. Versenden erst, wenn die Berichte im
-SMART BI Portal online sind (Schritt 10).
-```
-
-    dann eine Code-Zelle
-
-```python
-if not OUTLOOK_ENTWUERFE:
-    print("OUTLOOK_ENTWUERFE = False: keine Outlook-Entwürfe angelegt.")
-elif TEST_BLZ and not MAIL_TEST_AN:
-    print("Testlauf: Outlook-Entwürfe nur mit MAIL_TEST_AN (eigene Adresse).")
-else:
-    entwuerfe = erstelle_entwuerfe(cfg, kontexte, oe, bericht_anhaengen=BERICHT_ANHAENGEN, test_an=MAIL_TEST_AN or None,
-                                   trocken=False, eml_exportieren=True)
-```
-
-14. Ganz ans Ende des Notebooks (nach der Code-Zelle der Ablage) eine Markdown-Zelle anfügen:
-
-```
-## 10. Von Hand nach dem Lauf
-
-1. **SMART BI Portal:** Die Excel-Berichte aus `02_Ergebnisse/<Monat>/` in den Ordner kopieren, aus dem das Vertriebscontrolling
-   ins SMART BI Portal lädt (bisher `02_After Sales\AktuelleBerichte` im alten Quick-Checks-Ordner), und dem
-   Vertriebscontrolling Bescheid geben. **Keine** Dateien von 34000.
-2. **34000 (RLB OÖ):** bekommt das PDF der RBG OÖ und eine eigene Mail, von Hand. Die Teilberichte
-   `34000_RLB_Bankstellen_…xlsx` und `34000_HYPO_Bankstellen_…xlsx` gehen von Hand an die Zuständigen bei RLB und HYPO.
-3. **Versand:** Sobald die Berichte im Portal online sind, die Outlook-Entwürfe stichprobenartig prüfen und senden.
-```
-
-Kontrolle: Schritt 8 besteht jetzt aus Markdown 8/8a, Code `aus_raitec`, Markdown 8b, Code `erstelle_entwuerfe` (unverändert,
-`trocken=True`), Markdown 8c, Code `OUTLOOK_ENTWUERFE`; danach `## 9. Ablage` mit ihrer Code-Zelle und am Ende `## 10.`.
-
-## Schritt 3: Vorlage- und Versionsdatei
-
-Lege `PL\VORLAGE_VERSION.txt` an mit diesem Inhalt:
-
-```
-Vorlage Version 2 vom 27.11.2026 (Stand der Pipeline 02_After Sales).
-Bei jeder Änderung an qc/ in der Vorlage: Version erhöhen und hier eine Zeile ergänzen, was sich geändert hat.
-Version 1: Share-fähig (relative Pfade, Zugang im Benutzerprofil, umfragen.csv, Sperrdatei LAEUFT_GERADE.txt).
-Version 2: Empfängerliste aus RAITEC (qc/empfaenger.py, config/empfaenger_rollen.csv, vornamen_*.txt, anreden_korrektur.csv),
-           Outlook-Entwürfe im Notebook (Schritt 8c, je Monat nur einmal), doppelte Empfänger, BANKEN_OHNE_STANDARDMAIL,
-           Teilberichte (qc/teilberichte.py, config/teilberichte.csv: Bericht 34000 mit angehakten RLB- bzw. HYPO-Bankstellen).
-```
-
-## Schritt 4: Ordner aufräumen (nur verschieben)
-
-Lege `02_After Sales\99_Archiv\Pipeline_alt\` an. Verschiebe, soweit vorhanden (Fehlendes nur melden):
+1. Du **verschiebst und kopierst nur** Dateien und Ordner. Du änderst den Inhalt keiner Datei, legst keine Datei mit Inhalt
+   an und löschst nichts.
+2. Du führst nichts aus: keine Notebook-Zellen, kein Python, keine Pipeline.
+3. Die Datei `.env` fasst du nicht an.
+4. Passt etwas nicht zu dieser Anweisung (Datei fehlt, Ziel existiert schon): anhalten, genau beschreiben, auf Dennis warten.
+   Nicht raten, nichts selbst reparieren.
+5. Hake jeden Schritt im Chat ab.
+
+## Schritt 1: Alte Dateien ins Archiv verschieben
+
+Lege `02_After Sales\99_Archiv\Pipeline_alt\` an. Verschiebe, soweit vorhanden (was fehlt, nur melden):
 
 | Was | Wohin |
 |---|---|
 | `PL\archiv\` | `02_After Sales\99_Archiv\Pipeline_alt\archiv\` |
-| `PL\tools\` (falls noch da) | `02_After Sales\99_Archiv\Pipeline_alt\tools\` |
+| `PL\tools\` | `02_After Sales\99_Archiv\Pipeline_alt\tools\` |
 | `PL\261118 RLB OÖ Raiffeisenbanken Google Place IDs.csv` | `02_After Sales\99_Archiv\Pipeline_alt\` |
-| `PL\docs\ordnerstruktur_quickchecks_neu.md` und `.pdf` (veraltet, ersetzt durch `README.md`) | `02_After Sales\99_Archiv\Pipeline_alt\docs\` |
+| `PL\docs\ordnerstruktur_quickchecks_neu.md` und `PL\docs\ordnerstruktur_quickchecks_neu.pdf` | `02_After Sales\99_Archiv\Pipeline_alt\docs\` |
 | `PL\Folien_Master_RLBOÖ.pptx` | `01_Allgemeine Unterlagen\` (liegt dort schon eine gleichnamige Datei: nicht verschieben, melden) |
 
-**`PL\AktuelleBerichte\` nicht verschieben**, auch keinen anderen Ordner namens `AktuelleBerichte` (daraus kann das SMART BI
-Portal beliefert werden). Nur melden, ob es ihn gibt, wie viele Dateien drin liegen und das Datum der neuesten Datei.
+Nicht anfassen: `PL\AktuelleBerichte\` (und jeden anderen Ordner `AktuelleBerichte`), `data\`, `output\`, `config\`, `qc\`,
+`sql\`, die übrigen Dateien in `docs\`, alles außerhalb von `02_After Sales` und `_Vorlage_Studie`.
 
-Nicht anfassen: `data\`, `output\`, `config\`, `qc\`, `sql\`, `AktuelleBerichte\`, die übrigen Dateien in `docs\`, `requirements.txt`,
-`.gitignore`, `__pycache__\`, und alle Ordner außerhalb von `02_After Sales` und `_Vorlage_Studie`.
+## Schritt 2: Zwei Dateien kopieren (nicht verschieben)
 
-**Lesehilfe in den Studienordner holen.** `qc/versand.py` hängt die Lesehilfe an jede Mail. Es nimmt zuerst
-`02_After Sales\00_Projekt\Lesehilfe\QC_Beratung_Lesehilfe.pdf` und sonst einen festen Pfad auf Laufwerk `U:`, den es auf
-dem Share nicht gibt. Prüfe:
-- Liegt `02_After Sales\00_Projekt\Lesehilfe\QC_Beratung_Lesehilfe.pdf` schon da: nichts tun, melden.
-- Sonst, falls `U:\rlbnas1_rlb_v\PVK_VM\Mafo\01_Eigenstudien_Eigenforschung\01_MAFO\15_QuickChecks2025\QC_Beratung_Lesehilfe.pdf`
-  existiert: dorthin **kopieren** (nicht verschieben), Ordner `Lesehilfe` bei Bedarf anlegen.
-- Gibt es beide nicht: melden.
+1. **Lesehilfe.** Liegt `02_After Sales\00_Projekt\Lesehilfe\QC_Beratung_Lesehilfe.pdf` schon da: nichts tun. Sonst die Datei
+   `U:\rlbnas1_rlb_v\PVK_VM\Mafo\01_Eigenstudien_Eigenforschung\01_MAFO\15_QuickChecks2025\QC_Beratung_Lesehilfe.pdf`
+   dorthin kopieren (Ordner `Lesehilfe` bei Bedarf anlegen). Gibt es sie nicht: melden.
+2. **RAITEC-Liste.** Liegt `PL\data\versand\RAITEC Data-Hub_Ansprechpartner.xlsx` schon da: nichts tun. Sonst die gleichnamige
+   Datei im bisherigen Ordner `...\02_Quick Checks\02_After Sales\Auswertung\Berichteversand\` suchen (OneDrive-Ordner
+   „MST RLB VPK Marktforschung - General“ im Benutzerprofil) und nach `PL\data\versand\` kopieren. Nur Pfad und
+   Änderungsdatum melden, den Inhalt nicht öffnen. Nicht gefunden: melden.
 
-**RAITEC-Liste in den Studienordner holen.** Schritt 8a des Notebooks liest `PL\data\versand\RAITEC Data-Hub_Ansprechpartner.xlsx`.
-- Liegt die Datei dort schon: nichts tun, melden.
-- Sonst die Datei `RAITEC Data-Hub_Ansprechpartner.xlsx` im bisherigen Ordner `...\02_Quick Checks\02_After Sales\Auswertung\Berichteversand\`
-  suchen (OneDrive-Ordner „MST RLB VPK Marktforschung - General“ im Benutzerprofil) und nach `PL\data\versand\` **kopieren**
-  (nicht verschieben). Pfad und Änderungsdatum melden, Inhalt nicht anzeigen.
-- Nicht gefunden: melden. Dann lädt Dennis sie vor dem nächsten Lauf neu aus dem RAITEC Data-Hub.
+## Schritt 3: Vorlage füllen
 
-Falls `.gitignore` in `PL` existiert und `LAEUFT_GERADE.txt` dort nicht steht: die Zeile `LAEUFT_GERADE.txt` anhängen.
+Ziel ist `_Vorlage_Studie\04_Pipeline\`. Dort hat Dennis schon zwei Dateien angelegt:
+`config\umfragen.csv` und `data\versand\empfaenger.csv`. Liegt dort sonst schon etwas: anhalten und melden.
 
-## Schritt 5: Vorlage mit Pipeline füllen
+1. In `_Vorlage_Studie` fehlende Ordner leer anlegen: `00_Projekt`, `01_Monatslauf`, `02_Ergebnisse`, `03_Sonderanalysen`,
+   `99_Archiv`.
+2. Den Inhalt von `PL` nach `_Vorlage_Studie\04_Pipeline\` kopieren, **ohne** die Ordner `data\`, `output\`, `__pycache__\`
+   und **ohne** die Dateien `.env` und `LAEUFT_GERADE.txt`. Die zwei Dateien von Dennis **nicht überschreiben**.
 
-Ziel: `_Vorlage_Studie\04_Pipeline\`. Existiert dieser Ordner schon und ist nicht leer: anhalten und melden.
+## Schritt 4: Melden
 
-1. Prüfe, dass `_Vorlage_Studie` die Ordner `00_Projekt`, `01_Monatslauf`, `02_Ergebnisse`, `03_Sonderanalysen`, `99_Archiv`
-   hat; fehlende leer anlegen.
-2. Kopiere `PL` nach `_Vorlage_Studie\04_Pipeline\`, **ohne** `data\`, `output\`, `__pycache__\`, `.env`,
-   `LAEUFT_GERADE.txt`.
-3. Lege `_Vorlage_Studie\04_Pipeline\data\versand\` an und darin `empfaenger.csv` nur mit der **ersten Zeile** (Kopfzeile)
-   von `PL\data\versand\empfaenger.csv`. Die RAITEC-Liste nicht in die Vorlage kopieren.
-4. Ersetze in `_Vorlage_Studie\04_Pipeline\config\umfragen.csv` den Inhalt durch:
-
-```
-# Umfragen dieser Studie. Alle Zeilen werden gemeinsam ausgewertet (Reihenfolge = Reihenfolge der Auswertung).
-# survey_id: ID in LimeSurvey | name: Kurzname in Meldungen und Daten | altdaten_excel: nur für den einmaligen Import alter Freitexte
-# Beispiel: 755359;RLB_RB;
-survey_id;name;altdaten_excel
-```
-
-5. Im Notebook `_Vorlage_Studie\04_Pipeline\QuickChecks_Pipeline.ipynb` alle Zellausgaben leeren (VS Code: „Clear All
-   Outputs“, dann speichern). Nur in der Vorlage, nicht in `PL`.
-
-## Schritt 6: Prüfen (ohne Pipeline-Lauf)
-
-Im Terminal, mit dem Python des Kernels `quickchecks`, im Ordner `PL`:
-
-```
-python -c "from qc.config import Config, zugang_laden; c=Config(); print(c.survey_ids, [s.survey_name for s in c.surveys()], c.gruppe, c.kontakte_muster); print('Zugang:', zugang_laden() is not None)"
-python -c "import qc.limesurvey, qc.kundendaten, qc.anonymisierung, qc.daten, qc.pipeline, qc.versand, qc.ablage, qc.sperre, qc.empfaenger, qc.teilberichte; print('Import ok')"
-python -c "from qc.versand import pruefe_anrede as p; print(p(''), '|', p('Sehr geehrte Herr Test'), '|', p('Sehr geehrter Herr Test'))"
-python -c "from qc.versand import SIGNATUR; from qc.config import Config; from qc.empfaenger import rollen, _liste; print(SIGNATUR[2], Config().banken_ohne_standardmail, len(rollen()), len(_liste('vornamen_frau.txt')), len(_liste('vornamen_herr.txt')))"
-python -c "import win32com.client; print('Outlook-Anbindung ok')"
-python -c "from qc.teilberichte import definitionen; print([(d['blz'], d['name'], d['von'], d['bis']) for d in definitionen()])"
-python -c "from qc.config import Config; from qc.empfaenger import aus_raitec; r = aus_raitec(Config(), trocken=True, log=lambda *a: None); print(r['raitec_zeilen'], r['empfaenger'], r['banken'], r['doppelt_entfernt'], len(r['vornamen_unbekannt']), len(r['erstbericht']))"
-```
-
-Die letzte Zeile nur, wenn die RAITEC-Liste in `PL\data\versand\` liegt. Sie ändert `empfaenger.csv` nicht (trocken) und
-schreibt nur ein Protokoll nach `PL\output\<Monat>\Versand\`. Melde nur die sechs Zahlen, keine Namen oder Adressen.
-
-Erwartet:
-- `[755359, 655359] ['RLB_RB', 'HYPO'] RBG OÖ rbgooe_quick_checks_*.csv`
-- `Zugang: True` und **keine** Zeile mit `WARNUNG`
-- `Import ok`
-- `('Sehr geehrte Damen und Herren', 'leer: neutrale Anrede verwendet') | ('Sehr geehrte Damen und Herren', 'geehrte/geehrter passt nicht zu Herr/Frau: neutrale Anrede verwendet') | ('Sehr geehrter Herr Test', '')`
-- `+43 732 6596 22248 ['34000'] 5 208 137`
-- `Outlook-Anbindung ok` (sonst Fehlermeldung melden: dann fehlt das Paket `pywin32`; nicht selbst installieren)
-- `[('34000', 'RLB Bankstellen', 0, 350), ('34000', 'HYPO Bankstellen', 351, 99999)]`
-- sechs Zahlen: RAITEC-Zeilen, Empfänger, Banken, entfernte Doppelte, unbekannte Vornamen, Banken mit Erstbericht. Zum
-  Vergleich die Zahl der Datenzeilen in der bisherigen `PL\data\versand\empfaenger.csv` melden.
-- danach liegt **keine** `LAEUFT_GERADE.txt` in `PL`
-
-Anders: melden, nichts reparieren.
-
-## Schritt 7: Abschluss
-
-1. Melde eine Liste: jede geänderte, neue und verschobene Datei mit altem und neuem Ort, plus alles, wo du angehalten oder
-   etwas übersprungen hast.
-
-Danach macht Dennis selbst: Kernel neu starten, Notebook normal von oben ausführen.
+Eine Liste: jede verschobene und kopierte Datei bzw. jeder Ordner mit altem und neuem Ort, plus alles, was gefehlt hat oder wo
+du angehalten hast. Sonst nichts tun.

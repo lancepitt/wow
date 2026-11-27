@@ -1,0 +1,11 @@
+parameter;wert;beschreibung
+mind_anzahl;15;Mindestanzahl Befragte für eine auswertbare Einheit (Bank, Kostenstelle, Trendzeitraum)
+abweichung_pp;5;Rot markierte Items: Abweichung vom Vergleichswert in Prozentpunkten
+max_tage_abstand;60;Befragung höchstens so viele Tage vom Kontakt entfernt (Verknüpfung Befragung und Tibco-Kontakt)
+kontakte_ab;2025-07;Erster Kontaktmonat des kumulativen Berichts (JJJJ-MM)
+texte_ab;2025-08-01;Freitexte erst ab diesem Datum (JJJJ-MM-TT, leer = alle)
+trend_seite;ja;Dritte Berichtsseite mit Trend (ja oder nein)
+trend_ab;;Trend beginnt in diesem Kontaktmonat (JJJJ-MM, leer = ab dem ersten Kontaktmonat)
+gespraechsgrund_ausschluss;3;Antwortcode im Feld Gesprächsgrund, der nicht ausgewertet wird (3 = kein Beratungsgespräch)
+gruppe;RBG OÖ;Name der Vergleichsgruppe in Berichten und Mails
+kontakte_muster;rbgooe_quick_checks_*.csv;Dateinamen der Tibco-Kontakte in data/kundendaten/ (* = Kontaktmonat)
