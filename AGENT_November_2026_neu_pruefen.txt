@@ -1,0 +1,26 @@
+Auftrag: Freitexte aus November 2026 wieder in die Prüfung bringen
+
+Ziel: Alle Freitexte von Antworten mit Befragungsdatum im November 2026 sollen aus dem Bestand der
+Anonymisierung verschwinden, damit Schritt 3 sie wieder in die Prüfdatei schreibt. Alle anderen
+Einträge im Bestand bleiben unverändert.
+
+Ordner: 04_Pipeline\data\ der Studie (darin anonymisierung\ und surveys\).
+Für diesen Auftrag ist das Löschen von Zeilen im Bestand ausdrücklich erlaubt, sonst nichts.
+
+Für jede Umfrage, also jede Datei survey_<id>.csv in 04_Pipeline\data\surveys\roh\ :
+
+1. Sicherung: 04_Pipeline\data\anonymisierung\bestand\anonymisierung_bestand_<id>.csv als Kopie ablegen unter
+   04_Pipeline\data\anonymisierung\pruefung\erledigt\bestand_<id>_vor_ruecknahme.csv
+   (gibt es den Namen schon, eine Nummer anhängen; nie etwas überschreiben).
+2. 04_Pipeline\data\surveys\roh\survey_<id>.csv nur lesen (Trennzeichen Semikolon, UTF-8).
+   Sammle die Werte der Spalte "id" aller Zeilen, deren Spalte "datestamp" mit 2026-11 beginnt.
+3. In anonymisierung_bestand_<id>.csv (Spalten "id";"spalte";"text") alle Zeilen löschen, deren "id" in dieser
+   Sammlung ist. Kopfzeile, Reihenfolge und Format bleiben gleich: Semikolon, alle Werte in Anführungszeichen,
+   UTF-8 mit BOM. Die Datei nicht mit Excel öffnen oder speichern.
+4. Melden je Umfrage: Zeilen im Bestand vorher, gelöscht, nachher, und den Namen der Sicherung.
+
+Nicht ändern: alles in 04_Pipeline\data\surveys\ , die Prüfdatei, das Notebook, qc\ und config\.
+Bricht etwas ab: die Sicherung zurückkopieren und melden.
+
+Danach (macht der Mensch im Notebook): Einstellungen und Start ausführen, dann Schritt 3. Die November-Texte
+stehen wieder in der Prüfdatei, weiter mit 3b und 3c.
