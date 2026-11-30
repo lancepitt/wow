@@ -1,0 +1,26 @@
+# Wörter, die das Geschlecht einer Person verraten. In neuen Freitexten wird 'wort' durch 'ersetzung' ersetzt (nur ganze Wörter,
+# Groß-/Kleinschreibung zählt). aktiv=nein schaltet eine Zeile ab. Fehlt diese Datei, gilt dieselbe Liste aus qc/anonymisierung.py.
+# Bewusst nicht ersetzt (mehrdeutig, stehen nur als Hinweis in der Prüfdatei): sie, ihr, sein, Sie, Ihr, Ihre (Höflichkeitsform),
+# Frau, Herr, Dame, Mann. Rollenwörter wie Berater/Beraterin regelt config/anonymisierung_rollen.csv.
+wort;ersetzung;aktiv
+er;er/sie;ja
+Er;Er/sie;ja
+ihm;ihm/ihr;ja
+Ihm;Ihm/ihr;ja
+ihn;ihn/sie;ja
+Ihn;Ihn/sie;ja
+seine;seine/ihre;ja
+ihre;seine/ihre;ja
+Seine;Seine/ihre;ja
+seinen;seinen/ihren;ja
+ihren;seinen/ihren;ja
+Seinen;Seinen/ihren;ja
+seinem;seinem/ihrem;ja
+ihrem;seinem/ihrem;ja
+Seinem;Seinem/ihrem;ja
+seiner;seiner/ihrer;ja
+ihrer;seiner/ihrer;ja
+Seiner;Seiner/ihrer;ja
+seines;seines/ihres;ja
+ihres;seines/ihres;ja
+Seines;Seines/ihres;ja

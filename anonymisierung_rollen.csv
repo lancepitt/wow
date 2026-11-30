@@ -1,0 +1,23 @@
+# Rollenwörter, die das Geschlecht einer Person verraten. In neuen Freitexten werden männliche und weibliche Form samt Artikel
+# davor neutral: die Beraterin, der Berater -> der/die Berater/in; die Berater, die Beraterinnen -> die Berater/innen.
+# zusammengesetzt=ja: gilt auch für Wörter, die so enden (Kundenberater, Bankberaterin). aktiv=nein schaltet eine Zeile ab.
+# Fehlt diese Datei, gilt dieselbe Liste aus qc/anonymisierung.py. Nicht gelistete weibliche Formen stehen nur als Hinweis in der Prüfdatei.
+maennlich;weiblich;zusammengesetzt;aktiv
+Berater;Beraterin;ja;ja
+Betreuer;Betreuerin;ja;ja
+Mitarbeiter;Mitarbeiterin;ja;ja
+Partner;Partnerin;ja;ja
+Leiter;Leiterin;ja;ja
+Verkäufer;Verkäuferin;ja;ja
+Vertreter;Vertreterin;ja;ja
+Chef;Chefin;ja;ja
+Kollege;Kollegin;ja;ja
+Experte;Expertin;ja;ja
+Spezialist;Spezialistin;ja;ja
+Assistent;Assistentin;ja;ja
+Praktikant;Praktikantin;ja;ja
+Kunde;Kundin;nein;ja
+Stammkunde;Stammkundin;nein;ja
+Neukunde;Neukundin;nein;ja
+Privatkunde;Privatkundin;nein;ja
+Firmenkunde;Firmenkundin;nein;ja
