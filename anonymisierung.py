@@ -205,7 +205,29 @@ GESCHLECHT_STANDARD = [
 GESCHLECHT_DATEI = "anonymisierung_geschlecht.csv"
 
 # Nur Hinweise in der Prüfdatei (mehrdeutig, ein Mensch entscheidet)
-_HINWEIS_WORTE = re.compile(r"(?<![\w/])(sie|ihr|sein|Frau|Herrn?|Dame|Mann)(?![\w/])")
+_HINWEIS_WORTE = re.compile(r"(?<![\w/])(sie|ihr|sein|Frau|Herrn?|Hrn?|Frl|Dame|Mann)(?![\w/])")
+
+# Weitere Abkürzungen der Anrede (Herr, Herrn, Hr., Frau, Fr. erkennt qc/regeln.py): Hrn. = Herrn, Frl. = Fräulein.
+# Behandelt wie dort: mit_name ersetzt Anrede samt Namen, nur_name nur den Namen.
+_TITEL = r"(?:(?:Dr|Mag|Ing|DI|Prof|Dipl)\.?-?\s*)*"
+_ANREDE_ZUSATZ = re.compile(r"\b(Hrn\.?|Frl\.?)\s+" + _TITEL + r"[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜ][a-zäöüß]+)?")
+_ANREDE_ZUSATZ_POST = re.compile(r"\b(?:Hrn|Frl)\.?\s+" + _TITEL + re.escape(rg.MARKE))
+
+
+def anrede_zusatz(text, anrede, ausnahmen=frozenset()):
+    """Hrn. und Frl. vor einem Namen wie die übrige Anrede-Regel behandeln (anrede: None, 'mit_name', 'nur_name')."""
+    if not anrede or not text:
+        return text
+
+    def ersetze(m):
+        if m.group(0).split()[-1] in ausnahmen:
+            return m.group(0)
+        return rg.MARKE if anrede == "mit_name" else f"{m.group(1)} {rg.MARKE}"
+
+    text = _ANREDE_ZUSATZ.sub(ersetze, text)
+    if anrede == "mit_name":
+        text = _ANREDE_ZUSATZ_POST.sub(rg.MARKE, text)
+    return text
 _HINWEIS_SATZANFANG = re.compile(r"(?:^|[.!?]\s+)(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Sein)(?![\w/])")
 _HINWEIS_ROLLE = re.compile(r"\b[A-ZÄÖÜ][a-zäöüß]*(?:erin|antin|entin|egin|istin|efin)\b")
 
@@ -268,7 +290,8 @@ def _vorbereiten(zeilen, text_cols, cfg: Config, bestand=None, triage=None, name
                  if (z[c] or "").strip() and (z["id"], c) not in bestand}
     namen_re = rg.namens_regex(cfg, originale) if s["namensliste"] else None
     ausnahmen = rg._liste(cfg.namensliste_ausnahmen)
-    maske = {t: rg.regel_maske(t, namen_re, s["muster"], s["anrede"], ausnahmen) for t in sorted(originale)}
+    maske = {t: anrede_zusatz(rg.regel_maske(t, namen_re, s["muster"], s["anrede"], ausnahmen), s["anrede"], ausnahmen)
+             for t in sorted(originale)}
     if namen_re is not None:
         treffer = Counter(w for t in originale for w in set(namen_re.findall(t)))
         cfg.namensliste_treffer_csv.parent.mkdir(parents=True, exist_ok=True)
@@ -378,7 +401,7 @@ def anonymisiere_survey(cfg: Config, dry_run=False, nur_regeln=False, batch_size
                 z[c] = ergebnis[maske[t]]
                 if maske[t] not in fertig_unveraendert:
                     neu_im_bestand[(z["id"], c)] = z[c]
-            z[c] = rg.anrede_nachbearbeiten(z[c], s["anrede"])
+            z[c] = anrede_zusatz(rg.anrede_nachbearbeiten(z[c], s["anrede"]), s["anrede"])
             if (z["id"], c) not in bestand:
                 # Bestand bleibt unverändert, nur neue Texte werden geschlechtsneutral
                 neutral = geschlecht_neutral(z[c], g_regeln)
