@@ -10,19 +10,16 @@ Ordner: Studienordner ...\02_After Sales\ mit 04_Pipeline\ darin. Vorlage: ...\0
    - Der Mensch hat in Jupyter den Kernel beendet (Kernel > Shut Down). Im Zweifel nachfragen.
    - In 04_Pipeline\ liegt keine Datei LAEUFT_GERADE.txt.
    - In 04_Pipeline\data\anonymisierung\pruefung\ liegt keine Datei, deren Name mit ~$ beginnt (Prüfdatei in Excel offen).
+   - 04_Pipeline\qc\fehler.py ist vorhanden (die neue anonymisierung.py braucht sie). Fehlt sie: abbrechen und melden.
 
 1. Sicherung: Ordner 02_After Sales\99_Archiv\2026-11-30_vor_KI\ anlegen (gibt es ihn, Nummer anhängen) und hineinkopieren:
-   - aus 04_Pipeline\qc\ die Dateien, die in Schritt 2 ersetzt werden (sofern vorhanden):
-     anonymisierung.py, config.py, steuerung.py, sperre.py, limesurvey.py, kundendaten.py, empfaenger.py,
-     versand.py, pipeline.py, fehler.py
-   - aus 04_Pipeline\config\: anonymisierung_geschlecht.csv, anonymisierung_rollen.csv (sofern vorhanden)
-   - aus _Vorlage_Studie\04_Pipeline\: VORLAGE_VERSION.txt
+   - 04_Pipeline\qc\anonymisierung.py und _Vorlage_Studie\04_Pipeline\qc\anonymisierung.py (als anonymisierung_vorlage.py)
+   - _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt
 
 2. Dateien aus diesem Repo einspielen (vorhandene ersetzen):
-   - die zehn .py-Dateien nach 04_Pipeline\qc\
-   - anonymisierung_rollen.csv und anonymisierung_geschlecht.csv nach 04_Pipeline\config\
-   - dieselben zehn .py-Dateien nach _Vorlage_Studie\04_Pipeline\qc\, die beiden .csv nach _Vorlage_Studie\04_Pipeline\config\,
-     VORLAGE_VERSION.txt nach _Vorlage_Studie\04_Pipeline\
+   - anonymisierung.py nach 04_Pipeline\qc\ und nach _Vorlage_Studie\04_Pipeline\qc\
+   - anonymisierung_rollen.csv (neu) nach 04_Pipeline\config\ und nach _Vorlage_Studie\04_Pipeline\config\
+   - VORLAGE_VERSION.txt nach _Vorlage_Studie\04_Pipeline\
    - Danach per Prüfsumme kontrollieren, dass jede eingespielte Datei gleich der Datei im Repo ist.
 
 3. Prüfdateien beiseitelegen: Für jede Datei freigabe_<Nummer>.xlsx direkt in 04_Pipeline\data\anonymisierung\pruefung\
