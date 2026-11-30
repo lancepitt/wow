@@ -25,6 +25,7 @@ from datetime import datetime
 
 import requests
 
+from . import fehler
 from . import regeln as rg
 from . import steuerung
 from .config import ZUGANG_PROFIL, Config, text_spalten, zugang_laden
@@ -120,8 +121,26 @@ def _llm_batch(client, deployment, texte):
     return [out[i] for i in range(len(texte))], tokens
 
 
+def _lies_cache(cfg: Config, log=print):
+    """Zwischenspeicher der KI-Ergebnisse. Ist er beschädigt, wird er beiseitegelegt und neu begonnen (kostet nur KI-Aufrufe)."""
+    if not cfg.cache_datei.exists():
+        return {}
+    try:
+        with fehler.datei(cfg.cache_datei, "Der KI-Zwischenspeicher"):
+            return json.loads(cfg.cache_datei.read_text(encoding="utf-8"))
+    except ValueError:
+        kaputt = cfg.cache_datei.with_name(f"cache_beschaedigt_{datetime.now():%Y%m%d_%H%M%S}.json")
+        cfg.cache_datei.replace(kaputt)
+        log(f"   Hinweis: KI-Zwischenspeicher war beschädigt, beiseitegelegt als {kaputt.name}; es wird neu begonnen.")
+        return {}
+
+
 def _lade(cfg: Config):
-    with open(cfg.survey_csv, encoding="utf-8-sig", newline="") as f:
+    if not cfg.survey_csv.exists():
+        raise fehler.KlarerFehler(f"Der LimeSurvey-Export {cfg.survey_csv.name} fehlt in {cfg.survey_csv.parent}. "
+                                  f"Erst Schritt 1 ausführen.")
+    with fehler.datei(cfg.survey_csv, f"Der LimeSurvey-Export {cfg.survey_csv.name}"), \
+            open(cfg.survey_csv, encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f, delimiter=";")
         spalten = reader.fieldnames
         zeilen = list(reader)
@@ -132,13 +151,21 @@ def lade_bestand(cfg: Config):
     """Bereits anonymisierte Texte: {(Antwort-ID, Spalte): Text}."""
     if not cfg.anonym_bestand.exists():
         return {}
-    with open(cfg.anonym_bestand, encoding="utf-8-sig", newline="") as f:
-        return {(r["id"], r["spalte"]): r["text"] for r in csv.DictReader(f, delimiter=";")}
+    was = f"Der Bestand {cfg.anonym_bestand.name}"
+    with fehler.datei(cfg.anonym_bestand, was), open(cfg.anonym_bestand, encoding="utf-8-sig", newline="") as f:
+        leser = csv.DictReader(f, delimiter=";")
+        fehlt = [k for k in ("id", "spalte", "text") if k not in (leser.fieldnames or [])]
+        if fehlt:
+            raise fehler.KlarerFehler(f"{was} hat nicht die Kopfzeile id;spalte;text (gelesen: {';'.join(leser.fieldnames or [])}). "
+                                      f"Die Datei wurde vermutlich in Excel gespeichert. Sicherung aus 99_Archiv zurückholen "
+                                      f"oder Entwickler fragen; den Bestand nur im Editor bearbeiten.")
+        return {(r["id"], r["spalte"]): r["text"] for r in leser}
 
 
 def _speichere_bestand(cfg: Config, bestand):
     cfg.anonym_bestand.parent.mkdir(parents=True, exist_ok=True)
-    with open(cfg.anonym_bestand, "w", encoding="utf-8-sig", newline="") as f:
+    with fehler.datei(cfg.anonym_bestand, f"Der Bestand {cfg.anonym_bestand.name}"), \
+            open(cfg.anonym_bestand, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";", quoting=csv.QUOTE_ALL)
         w.writerow(["id", "spalte", "text"])
         for (i, c), t in sorted(bestand.items(), key=lambda x: (int(x[0][0]), x[0][1])):
@@ -149,7 +176,7 @@ def importiere_bestand(cfg: Config, excel=None):
     """Übernimmt die bisher anonymisierten Texte aus der Excel der Fachabteilung (nur Lesezugriff)."""
     import openpyxl
 
-    wb = openpyxl.load_workbook(excel or cfg.anonym_excel, read_only=True, data_only=True)
+    wb = fehler.excel_lesen(excel or cfg.anonym_excel, "Die bisherige Excel mit Befragungsdaten", read_only=True, data_only=True)
     zeilen = wb[wb.sheetnames[0]].iter_rows(values_only=True)
     kopf = [str(c or "").split(".")[0].strip() for c in next(zeilen)]
     idx = {k: i for i, k in enumerate(kopf)}
@@ -334,7 +361,7 @@ def anonymisiere_survey(cfg: Config, dry_run=False, nur_regeln=False, batch_size
     bestand = lade_bestand(cfg)
     maske, risiko = _vorbereiten(zeilen, text_cols, cfg, bestand, **{k: s[k] for k in ("triage", "namensliste", "muster", "anrede")})
     g_regeln = geschlecht_regeln() if s["geschlecht"] else []
-    cache = json.loads(cfg.cache_datei.read_text(encoding="utf-8")) if cfg.cache_datei.exists() else {}
+    cache = _lies_cache(cfg, log)
     stats = {
         "modus": "vorschau" if dry_run else ("nur_regeln" if nur_regeln else "hybrid"),
         "triage": s["triage"], "namensliste": s["namensliste"], "muster": [m[0] for m in s["muster"]],
@@ -423,7 +450,8 @@ def anonymisiere_survey(cfg: Config, dry_run=False, nur_regeln=False, batch_size
         return None, stats
 
     cfg.survey_anonym_csv.parent.mkdir(parents=True, exist_ok=True)
-    with open(cfg.survey_anonym_csv, "w", encoding="utf-8-sig", newline="") as f:
+    with fehler.datei(cfg.survey_anonym_csv, f"Die anonymisierte Umfrage {cfg.survey_anonym_csv.name}"), \
+            open(cfg.survey_anonym_csv, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=spalten, delimiter=";", quoting=csv.QUOTE_ALL)
         w.writeheader()
         w.writerows(zeilen)
@@ -504,16 +532,31 @@ def _nicht_geoeffnet(pfad):
 
 
 def _lies_freigabe(pfad):
-    """{(Antwort-ID, Spalte): (Text, geprüft)} aus der Prüfdatei."""
-    import openpyxl
+    """{(Antwort-ID, Spalte): (Text, geprüft)} aus der Prüfdatei.
 
-    wb = openpyxl.load_workbook(pfad, data_only=True)
+    Verschlüsselte, beschädigte oder geöffnete Dateien und veränderte Spalten werden verständlich gemeldet (qc/fehler.py).
+    """
+    wb = fehler.excel_lesen(pfad, "Die Prüfdatei", data_only=True)
+    if "Texte" not in wb.sheetnames:
+        raise fehler.KlarerFehler(f"In der Prüfdatei {pfad.name} fehlt das Blatt „Texte“ (gefunden: {', '.join(wb.sheetnames)}). "
+                                  f"Blatt wieder „Texte“ nennen, speichern, schließen und die Zelle erneut ausführen.")
     ws = wb["Texte"]
+    kopf = [str(c or "").strip() for c in next(ws.iter_rows(min_row=1, max_row=1, values_only=True), ())]
+    if kopf[:6] != list(FREIGABE_KOPF):
+        raise fehler.KlarerFehler(f"In der Prüfdatei {pfad.name} haben sich die Spalten verschoben. Erwartet: "
+                                  f"{' | '.join(FREIGABE_KOPF)}; gefunden: {' | '.join(kopf)}. Keine Spalte einfügen oder löschen; "
+                                  f"rückgängig machen (oder Datei aus pruefung/erledigt/ holen), speichern, schließen und die "
+                                  f"Zelle erneut ausführen.")
     out = {}
-    for r in ws.iter_rows(min_row=2, values_only=True):
+    for nr, r in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
         if not r or r[1] is None:
             continue
-        rid = str(int(float(r[1])))
+        try:
+            rid = str(int(float(r[1])))
+        except (TypeError, ValueError):
+            raise fehler.KlarerFehler(f"Prüfdatei {pfad.name}, Zeile {nr}: In Spalte B (Antwort-ID) steht „{r[1]}“ statt einer "
+                                      f"Zahl. Die Spalten A, B und C nicht ändern, nur Text (D) und x (F). Wert korrigieren, "
+                                      f"speichern, schließen und die Zelle erneut ausführen.") from None
         text = "" if r[3] is None else str(r[3]).strip()
         geprueft = str(r[5] or "").strip().lower() in ("x", "ja", "ok", "1")
         out[(rid, str(r[2]))] = (text, geprueft)
@@ -594,8 +637,9 @@ def schreibe_freigabe(cfg: Config, eintraege, bestand=None):
     if pfad.exists():
         _nicht_geoeffnet(pfad)
     tmp = pfad.with_name(pfad.stem + ".neu.xlsx")
-    wb.save(tmp)
-    tmp.replace(pfad)
+    with fehler.datei(pfad, "Die Prüfdatei"):
+        wb.save(tmp)
+        tmp.replace(pfad)
     return pfad
 
 
@@ -650,11 +694,12 @@ def freigabe_uebernehmen(cfg: Config, llm=None, log=print):
     while kopie.exists():
         n += 1
         kopie = erledigt / f"freigabe_{cfg.survey_id}_{zeit:%Y%m%d_%H%M%S}_{n}.xlsx"
-    shutil.copy2(pfad, kopie)
+    with fehler.datei(kopie, "Die Sicherung der Prüfdatei"):
+        shutil.copy2(pfad, kopie)
     _speichere_bestand(cfg, {**bestand, **neu})
     protokoll = cfg.anonymisierung_pruefung_dir / "freigabe_protokoll.csv"
     neu_datei = not protokoll.exists()
-    with open(protokoll, "a", encoding="utf-8-sig", newline="") as f:
+    with fehler.datei(protokoll, "Das Freigabeprotokoll"), open(protokoll, "a", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";")
         if neu_datei:
             w.writerow(["zeitpunkt", "umfrage", "uebernommen", "durch_muster_nachgebessert", "offen", "benutzer"])
