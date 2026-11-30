@@ -1,6 +1,0 @@
-Vorlage Version 2 vom 27.11.2026 (Stand der Pipeline 02_After Sales).
-Bei jeder Änderung an qc/ in der Vorlage: Version erhöhen und hier eine Zeile ergänzen, was sich geändert hat.
-Version 1: Share-fähig (relative Pfade, Zugang im Benutzerprofil, umfragen.csv, Sperrdatei LAEUFT_GERADE.txt).
-Version 2: Empfängerliste aus RAITEC (qc/empfaenger.py, config/empfaenger_rollen.csv, vornamen_*.txt, anreden_korrektur.csv),
-           Outlook-Entwürfe im Notebook (Schritt 8c, je Monat nur einmal), doppelte Empfänger, BANKEN_OHNE_STANDARDMAIL,
-           Teilberichte (qc/teilberichte.py, config/teilberichte.csv: Bericht 34000 mit angehakten RLB- bzw. HYPO-Bankstellen).

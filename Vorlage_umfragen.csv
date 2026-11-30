@@ -1,4 +1,0 @@
-# Umfragen dieser Studie. Alle Zeilen werden gemeinsam ausgewertet (Reihenfolge = Reihenfolge der Auswertung).
-# survey_id: ID in LimeSurvey | name: Kurzname in Meldungen und Daten | altdaten_excel: nur für den einmaligen Import alter Freitexte
-# Beispiel: 755359;RLB_RB;
-survey_id;name;altdaten_excel

@@ -8,7 +8,11 @@ AZURE_OPENAI_API_KEY, AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_DEPLOYMENT, optional A
 Freigabe (Regel pruefung = ja): Jeder neue Text landet nach Regeln und optional LLM in der Prüfdatei
 data/anonymisierung/pruefung/freigabe_<Umfrage>.xlsx. Ein Mensch liest jede Zeile, korrigiert übersehene Namen direkt im Text
 und setzt in der Spalte "geprüft" ein x. freigabe_uebernehmen(cfg) übernimmt die Texte in den Bestand; erst danach gilt die
-Anonymisierung als vollständig und die Berichte zeigen Freitexte.
+Anonymisierung als vollständig und die Berichte zeigen Freitexte. Gibt es offene Zeilen, öffnet sich die Prüfdatei in Excel.
+
+Geschlecht (config/anonymisierung_geschlecht.csv): Wörter, die das Geschlecht einer Person verraten (er, ihm, seine, ihre usw.),
+werden in neuen Texten durch beide Formen ersetzt (er/sie, seine/ihre). Mehrdeutige Wörter (sie, ihr, sein, Frau, Beraterin)
+ersetzt keine Regel, sie stehen als Hinweis in der Prüfdatei.
 """
 import csv
 import hashlib
@@ -166,7 +170,7 @@ def importiere_bestand(cfg: Config, excel=None):
 
 
 def steuerung_aus_config(**ueberschreibe):
-    """Wirksame Regeln: {namensliste, muster (Liste), anrede (None, 'mit_name', 'nur_name'), llm, triage, pruefung}.
+    """Wirksame Regeln: {namensliste, muster (Liste), anrede (None, 'mit_name', 'nur_name'), llm, triage, pruefung, geschlecht}.
 
     Grundlage sind config/anonymisierung.csv und config/anonymisierung_muster.csv; Schlüssel in `ueberschreibe` haben Vorrang.
     """
@@ -178,9 +182,74 @@ def steuerung_aus_config(**ueberschreibe):
         "llm": r["llm"][0],
         "triage": r["triage"][0],
         "pruefung": r["pruefung"][0] if "pruefung" in r else True,
+        "geschlecht": r["geschlecht"][0] if "geschlecht" in r else True,
     }
     wirksam.update({k: v for k, v in ueberschreibe.items() if v is not None})
     return wirksam
+
+
+# --- Geschlecht neutral ------------------------------------------------------------------------------------------------
+
+# Eindeutige Wörter: werden immer durch beide Formen ersetzt. Groß geschriebene Formen nur, wo sie nicht die Höflichkeitsform
+# sein können (Ihre, Ihr, Sie bleiben, weil sie auch "Ihre Filiale" heißen können).
+GESCHLECHT_STANDARD = [
+    ("er", "er/sie"), ("Er", "Er/sie"),
+    ("ihm", "ihm/ihr"), ("Ihm", "Ihm/ihr"),
+    ("ihn", "ihn/sie"), ("Ihn", "Ihn/sie"),
+    ("seine", "seine/ihre"), ("ihre", "seine/ihre"), ("Seine", "Seine/ihre"),
+    ("seinen", "seinen/ihren"), ("ihren", "seinen/ihren"), ("Seinen", "Seinen/ihren"),
+    ("seinem", "seinem/ihrem"), ("ihrem", "seinem/ihrem"), ("Seinem", "Seinem/ihrem"),
+    ("seiner", "seiner/ihrer"), ("ihrer", "seiner/ihrer"), ("Seiner", "Seiner/ihrer"),
+    ("seines", "seines/ihres"), ("ihres", "seines/ihres"), ("Seines", "Seines/ihres"),
+]
+GESCHLECHT_DATEI = "anonymisierung_geschlecht.csv"
+
+# Nur Hinweise in der Prüfdatei (mehrdeutig, ein Mensch entscheidet)
+_HINWEIS_WORTE = re.compile(r"(?<![\w/])(sie|ihr|sein|Frau|Herrn?|Dame|Mann)(?![\w/])")
+_HINWEIS_SATZANFANG = re.compile(r"(?:^|[.!?]\s+)(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Sein)(?![\w/])")
+_HINWEIS_ROLLE = re.compile(r"\b[A-ZÄÖÜ][a-zäöüß]*(?:erin|antin|entin|egin|istin|efin)\b")
+
+
+def geschlecht_regeln():
+    """[(Muster, Ersetzung)] aus config/anonymisierung_geschlecht.csv, ohne diese Datei die eingebaute Liste."""
+    pfad = steuerung.CONFIG_DIR / GESCHLECHT_DATEI
+    if pfad.exists():
+        paare = [(z["wort"], z["ersetzung"]) for z in steuerung.lese(GESCHLECHT_DATEI, ("wort", "ersetzung", "aktiv"))
+                 if z["aktiv"].lower() == "ja" and z["wort"]]
+    else:
+        paare = GESCHLECHT_STANDARD
+    # Schrägstrich als Grenze: was schon "seine/ihre" heißt, wird nicht noch einmal ersetzt
+    return [(re.compile(rf"(?<![\w/]){re.escape(w)}(?![\w/])"), e) for w, e in paare]
+
+
+def geschlecht_neutral(text, regeln):
+    """Ersetzt eindeutige Geschlechtswörter durch beide Formen (er -> er/sie). Mehrfach anwendbar ohne Doppelung."""
+    if not text or not regeln:
+        return text
+    for rx, ersetzung in regeln:
+        text = rx.sub(ersetzung, text)
+    return text
+
+
+def geschlecht_hinweis(text):
+    """Mehrdeutige Wörter, die auf das Geschlecht schließen lassen könnten (für die Prüfdatei)."""
+    worte = [m.group(1) for m in _HINWEIS_WORTE.finditer(text or "")]
+    worte += [m.group(1) for m in _HINWEIS_SATZANFANG.finditer(text or "")]
+    worte += _HINWEIS_ROLLE.findall(text or "")
+    return sorted(set(worte))
+
+
+def _oeffnen(pfad, log=print):
+    """Öffnet die Prüfdatei in Excel (nur unter Windows)."""
+    if not hasattr(os, "startfile"):
+        return False
+    try:
+        os.startfile(str(pfad))
+    except OSError as e:
+        log(f"   Prüfdatei konnte nicht geöffnet werden ({e}). Bitte von Hand öffnen: {pfad}")
+        return False
+    log(f"   Prüfdatei wird in Excel geöffnet: {pfad.name}")
+    return True
 
 
 def _vorbereiten(zeilen, text_cols, cfg: Config, bestand=None, triage=None, namensliste=None, muster=None, anrede=None):
@@ -217,7 +286,8 @@ def _vorbereiten(zeilen, text_cols, cfg: Config, bestand=None, triage=None, name
 
 @gesperrt("Anonymisierung")
 def anonymisiere_survey(cfg: Config, dry_run=False, nur_regeln=False, batch_size=24, max_retries=3, max_texte=None,
-                        triage=None, namensliste=None, muster=None, anrede=None, llm=None, pruefung=None):
+                        triage=None, namensliste=None, muster=None, anrede=None, llm=None, pruefung=None, oeffnen=True,
+                        log=print):
     """Schreibt data/surveys/anonymisiert/survey_<id>_anonymisiert.csv.
 
     Ablauf (Regeln und Schalter siehe config/anonymisierung.csv): 1 Textmuster, 2 Anrede, 3 Namensliste ersetzen vorab durch
@@ -227,6 +297,8 @@ def anonymisiere_survey(cfg: Config, dry_run=False, nur_regeln=False, batch_size
     dry_run: nur Vorschau der Statistik. nur_regeln (oder llm = nein): kein LLM. Scheitert ein LLM-Aufruf, bleibt der Text
     regelmaskiert und wird in `fallback` gezählt (nicht im Cache).
     llm, pruefung: True/False überschreiben config/anonymisierung.csv (None = Konfiguration).
+    oeffnen: wartet etwas auf Freigabe, öffnet sich die Prüfdatei in Excel (nur Windows).
+    Geschlecht: neue Texte bekommen zum Schluss beide Formen (er/sie, seine/ihre), siehe geschlecht_regeln.
     Vollständig ist der Lauf
     - mit pruefung: wenn kein neuer Text mehr auf Freigabe wartet (neue Texte stehen in der Prüfdatei, siehe freigabe_uebernehmen);
     - ohne pruefung: wenn jeder neue Text vom LLM bearbeitet wurde (ohne LLM also nie, sobald es neue Texte gibt).
@@ -238,6 +310,7 @@ def anonymisiere_survey(cfg: Config, dry_run=False, nur_regeln=False, batch_size
     spalten, zeilen, text_cols = _lade(cfg)
     bestand = lade_bestand(cfg)
     maske, risiko = _vorbereiten(zeilen, text_cols, cfg, bestand, **{k: s[k] for k in ("triage", "namensliste", "muster", "anrede")})
+    g_regeln = geschlecht_regeln() if s["geschlecht"] else []
     cache = json.loads(cfg.cache_datei.read_text(encoding="utf-8")) if cfg.cache_datei.exists() else {}
     stats = {
         "modus": "vorschau" if dry_run else ("nur_regeln" if nur_regeln else "hybrid"),
@@ -246,7 +319,7 @@ def anonymisiere_survey(cfg: Config, dry_run=False, nur_regeln=False, batch_size
         "modell": deployment, "prompt_version": PROMPT_VERSION,
         "texte": len(maske), "durch_regeln_veraendert": sum(1 for t, m in maske.items() if t != m),
         "regel_endgueltig": len(set(maske.values()) - risiko), "llm_noetig": len(risiko),
-        "cache_treffer": 0, "llm": 0, "fallback": 0, "tokens": 0,
+        "cache_treffer": 0, "llm": 0, "fallback": 0, "tokens": 0, "geschlecht": s["geschlecht"], "geschlecht_neutral": 0,
     }
 
     ergebnis = {m: m for m in set(maske.values()) - risiko}
@@ -306,6 +379,13 @@ def anonymisiere_survey(cfg: Config, dry_run=False, nur_regeln=False, batch_size
                 if maske[t] not in fertig_unveraendert:
                     neu_im_bestand[(z["id"], c)] = z[c]
             z[c] = rg.anrede_nachbearbeiten(z[c], s["anrede"])
+            if (z["id"], c) not in bestand:
+                # Bestand bleibt unverändert, nur neue Texte werden geschlechtsneutral
+                neutral = geschlecht_neutral(z[c], g_regeln)
+                stats["geschlecht_neutral"] += neutral != z[c]
+                z[c] = neutral
+                if (z["id"], c) in neu_im_bestand:
+                    neu_im_bestand[(z["id"], c)] = neutral
             rest += rest_pii(z[c])
             if (z["id"], c) not in bestand:
                 zur_freigabe.append((z["id"], c, z[c]))
@@ -329,6 +409,8 @@ def anonymisiere_survey(cfg: Config, dry_run=False, nur_regeln=False, batch_size
         # Bestand erst nach Freigabe durch einen Menschen (freigabe_uebernehmen)
         datei = schreibe_freigabe(cfg, zur_freigabe, bestand) if (zur_freigabe or freigabe_datei(cfg).exists()) else None
         stats["freigabe_datei"] = str(datei or "")
+        if datei and zur_freigabe and oeffnen:
+            stats["geoeffnet"] = _oeffnen(datei, log)
     elif neu_im_bestand and not nur_regeln:
         _speichere_bestand(cfg, {**bestand, **neu_im_bestand})
     cfg.survey_anonym_status.write_text(json.dumps(stats), encoding="utf-8")
@@ -369,8 +451,10 @@ FREIGABE_ANLEITUNG = [
     "2. Findest du so etwas, ersetze es direkt in der Spalte 'Text' durch [anonymisiert]. Sonst nichts am Text ändern.",
     "   Soll ein Text gar nicht in den Bericht, lösche den Text in der Zelle ganz.",
     "3. Setze in der Spalte 'geprüft (x)' ein x, sobald eine Zeile geprüft ist (auch wenn nichts zu ändern war).",
-    "4. Gelb markierte Zeilen haben einen Hinweis: seltene großgeschriebene Wörter, die ein Name sein könnten.",
-    "   Das ist nur eine Hilfe: auch Zeilen ohne Hinweis müssen gelesen werden.",
+    "4. Gelb sind alle Zeilen, die noch kein x haben. Die Spalte 'Hinweis' nennt Wörter, die ein Name sein könnten oder",
+    "   das Geschlecht verraten. Das ist nur eine Hilfe: auch Zeilen mit 'kein Hinweis' müssen gelesen werden.",
+    "   Geschlecht: er/sie, seine/ihre usw. setzt die Regel schon ein. Steht im Hinweis 'Geschlecht', das Wort prüfen und",
+    "   bei Bedarf neutral schreiben, z. B. 'die Beraterin' -> 'der/die Berater/in', 'sie war nett' -> 'er/sie war nett'.",
     "5. Datei speichern und schließen. Dann im Notebook die Zelle 'Freigabe übernehmen' ausführen.",
     "",
     "Gut zu wissen",
@@ -422,7 +506,10 @@ def _hinweis(text, df, kopf, klein=frozenset()):
         teile.append("mögliche E-Mail, IBAN oder Kartennummer")
     if re.search(r"\d(?:[\s/-]?\d){5,}", text):
         teile.append("lange Ziffernfolge")
-    return "; ".join(teile)
+    geschlecht = geschlecht_hinweis(text)
+    if geschlecht:
+        teile.append("Geschlecht: " + ", ".join(geschlecht[:8]))
+    return "; ".join(teile) or "kein Hinweis, trotzdem lesen"
 
 
 def schreibe_freigabe(cfg: Config, eintraege, bestand=None):
@@ -450,7 +537,8 @@ def schreibe_freigabe(cfg: Config, eintraege, bestand=None):
     kopf = rg.kopfnomen(df)
     klein = rg.kleinwoerter(texte, min_anzahl=2)
     liste = [(k, t, g, _hinweis(t, df, kopf, klein)) for k, (t, g) in zeilen.items()]
-    liste.sort(key=lambda x: (x[2], not x[3], int(x[0][0]), x[0][1]))
+    # zuerst offene Zeilen mit Hinweis, dann offene ohne Hinweis, geprüfte zuletzt
+    liste.sort(key=lambda x: (x[2], x[3].startswith("kein Hinweis"), int(x[0][0]), x[0][1]))
 
     wb = openpyxl.Workbook()
     ws = wb.active
@@ -461,7 +549,7 @@ def schreibe_freigabe(cfg: Config, eintraege, bestand=None):
         ws.append([nr, int(rid), spalte, text, hinweis, "x" if geprueft else ""])
         for zelle in ws[ws.max_row]:
             zelle.alignment = Alignment(wrap_text=True, vertical="top")
-            if hinweis and not geprueft:
+            if not geprueft:
                 zelle.fill = gelb
     for zelle in ws[1]:
         zelle.font = Font(bold=True, color="FFFFFF")
@@ -502,7 +590,8 @@ def freigabe_stand(cfg: Config):
 def freigabe_uebernehmen(cfg: Config, llm=None, log=print):
     """Übernimmt alle mit x markierten Zeilen der Prüfdatei in den Bestand und erneuert danach die anonymisierte Umfrage.
 
-    Auf korrigierte Texte werden die aktiven Textmuster noch einmal angewandt (Sicherheitsnetz für eingetippte Nummern).
+    Auf korrigierte Texte werden die aktiven Textmuster und die Geschlechtsregel noch einmal angewandt (Sicherheitsnetz für
+    Eingetipptes). Bleiben Zeilen offen, öffnet sich die Prüfdatei wieder in Excel.
     Die verarbeitete Prüfdatei wird nach pruefung/erledigt/ kopiert, jede Übernahme steht in pruefung/freigabe_protokoll.csv.
     """
     import shutil
@@ -513,13 +602,16 @@ def freigabe_uebernehmen(cfg: Config, llm=None, log=print):
         return {"uebernommen": 0, "offen": 0}
     _nicht_geoeffnet(pfad)
     zeilen = _lies_freigabe(pfad)
-    muster = steuerung_aus_config()["muster"]
+    wirksam = steuerung_aus_config()
+    muster = wirksam["muster"]
+    g_regeln = geschlecht_regeln() if wirksam["geschlecht"] else []
     bestand = lade_bestand(cfg)
     neu, geaendert = {}, 0
     for (rid, spalte), (text, geprueft) in zeilen.items():
         if not geprueft:
             continue
         sicher = pre_mask(text, muster) if (text and muster) else text
+        sicher = geschlecht_neutral(sicher, g_regeln)
         geaendert += sicher != text
         neu[(rid, spalte)] = sicher
     offen = len(zeilen) - len(neu)
@@ -551,7 +643,7 @@ def freigabe_uebernehmen(cfg: Config, llm=None, log=print):
     pfad.unlink()
     if rest:
         schreibe_freigabe(cfg, rest, {**bestand, **neu})
-    _, stats = anonymisiere_survey(cfg, llm=llm, pruefung=True)
+    _, stats = anonymisiere_survey(cfg, llm=llm, pruefung=True, log=log)
     log(f"{cfg.survey_name}: {len(neu)} Texte freigegeben ({geaendert} durch Muster nachgebessert), "
         f"{stats.get('freigabe_offen', 0)} offen, vollständig: {stats['vollstaendig']}")
     return {"uebernommen": len(neu), "nachgebessert": geaendert, "offen": stats.get("freigabe_offen", 0),
