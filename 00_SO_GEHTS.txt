@@ -1,0 +1,17 @@
+Stand 30.11.2026: Anrede in jeder Schreibweise, Anrede ohne Namen wird Herr/Frau, KI macht auch das Geschlecht neutral
+
+Selbst einspielen (Kernel vorher beenden: Kernel > Shut Down):
+1. anonymisierung.py nach 04_Pipeline\qc\ und nach _Vorlage_Studie\04_Pipeline\qc\ (vorhandene ersetzen).
+2. VORLAGE_VERSION.txt nach _Vorlage_Studie\04_Pipeline\ (Version 5).
+Danach den Agenten-Auftrag AGENT_Pruefdateien_beiseite.txt ausführen lassen, dann das Notebook mit ANONYMISIERUNG_KI = True
+von oben laufen lassen.
+
+Was neu ist:
+- Anrede mit Namen in jeder Schreibweise wird [anonymisiert]: Hr Mayer, Hr.Mayer, HR. Mayer, hr. Mayer, Fr Huber, FRAU HUBER,
+  Hr. Mag.(FH) Mayer, Hr. Dipl.-Ing. Mayer, Frau Magdalena Huber (Vor- und Nachname).
+- Anrede ohne Namen wird Herr/Frau, der Artikel davor beide Formen: der Hr. am Schalter -> der/die Herr/Frau am Schalter,
+  die Dame -> der/die Herr/Frau. Fr. nur mit Artikel davor (sonst oft Freitag).
+- Die Regeln laufen jetzt vor der KI. Die KI bekommt einen neuen Auftrag: Namen samt Anrede ersetzen und zusätzlich alles
+  neutral machen, was die Regeln nicht eindeutig erkennen, vor allem sie/ihr für eine einzelne Person (sie war nett ->
+  er/sie war nett). Höflichkeitsform (Sie haben mir geholfen) und sie für mehrere Personen oder die Bank bleiben.
+- Neuer Prompt: alle offenen Texte gehen einmal neu an die KI (alte KI-Ergebnisse gelten nicht mehr).

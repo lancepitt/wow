@@ -12,8 +12,10 @@ Anonymisierung als vollständig und die Berichte zeigen Freitexte. Gibt es offen
 
 Geschlecht (config/anonymisierung_geschlecht.csv): Wörter, die das Geschlecht einer Person verraten (er, ihm, seine, ihre usw.),
 werden in neuen Texten durch beide Formen ersetzt (er/sie, seine/ihre). Rollenwörter aus config/anonymisierung_rollen.csv
-(Berater, Beraterin, Kundenbetreuer usw.) werden samt Artikel davor neutral (die Beraterin -> der/die Berater/in).
-Mehrdeutige Wörter (sie, ihr, sein, Frau, nicht gelistete Rollen) ersetzt keine Regel, sie stehen als Hinweis in der Prüfdatei.
+(Berater, Beraterin, Kundenbetreuer usw.) werden samt Artikel davor neutral (die Beraterin -> der/die Berater/in),
+ebenso eine Anrede ohne Namen (der Herr, Hr., die Frau -> der/die Herr/Frau). Mit KI macht das Sprachmodell zusätzlich
+alles neutral, was die Regeln nicht eindeutig erkennen (z. B. sie für eine einzelne Person).
+Mehrdeutige Wörter (sie, ihr, sein, Mann, nicht gelistete Rollen) ersetzt keine Regel, sie stehen als Hinweis in der Prüfdatei.
 """
 import csv
 import hashlib
@@ -33,15 +35,24 @@ from .config import ZUGANG_PROFIL, Config, text_spalten, zugang_laden
 from .sperre import gesperrt
 from .regeln import pre_mask, rest_pii  # noqa: F401
 
-PROMPT_VERSION = "5-rollen"  # bei Änderung des Prompts erhöhen: der Cache gilt dann nicht mehr
+PROMPT_VERSION = "6-anrede-geschlecht"  # bei Änderung des Prompts erhöhen: der Cache gilt dann nicht mehr
 
-SYSTEM_PROMPT = """Du bist ein Datenschutz-Redakteur einer Bank.
-Aufgabe: Ersetze in jedem Text ausschließlich die Namen von Personen (Kund:innen und Mitarbeiter:innen: Vornamen, Nachnamen) durch den Platzhalter [anonymisiert].
+SYSTEM_PROMPT = """Du bist ein Datenschutz-Redakteur einer Bank. Die Texte sind Antworten von Kund:innen aus einer Befragung.
+Aufgabe 1 (Namen): Ersetze die Namen von Personen (Kund:innen und Mitarbeiter:innen: Vornamen, Nachnamen, auch klein oder in Großbuchstaben geschrieben) durch den Platzhalter [anonymisiert].
+- Steht vor dem Namen eine Anrede (Herr, Herrn, Frau, Hr., Hr, Hrn., Fr., Frl., in jeder Schreibweise) oder ein Titel (Mag., Dr., Ing., Dipl.-Ing., Mag.(FH) usw.), ersetze Anrede, Titel und Namen zusammen durch ein einziges [anonymisiert].
+- Schon vorhandenes [anonymisiert] bleibt, steht davor noch eine Anrede, gehört sie mit hinein.
+Aufgabe 2 (Geschlecht): Nichts im Text soll verraten, ob eine einzelne Person (Berater:in, Mitarbeiter:in, Kund:in) ein Mann oder eine Frau ist.
+- Anrede ohne Namen wird zu Herr/Frau, der Artikel davor zu beiden Formen: der Herr, die Frau, Hr., die Dame -> der/die Herr/Frau.
+- Pronomen für eine einzelne Person in beiden Formen: er, sie -> er/sie; ihm, ihr -> ihm/ihr; ihn, sie -> ihn/sie; sein, ihr -> sein/ihr; seine, ihre -> seine/ihre (ebenso seinen/ihren, seinem/ihrem, seiner/ihrer, seines/ihres).
+- Rollen in beiden Formen mit Schrägstrich, Artikel davor ebenso: die Beraterin, der Berater -> der/die Berater/in; die Berater -> die Berater/innen; meinem Berater -> meinem/meiner Berater/in.
+- Schreibweise genau so: Schrägstrich ohne Leerzeichen, nach dem Schrägstrich klein weiter (Der/die, Er/sie), kurze Formen
+  mein/e, ein/e, kein/e, Kolleg/in, Kund/in, Kolleg/innen, Kund/innen.
+- Unverändert bleiben: die Höflichkeitsform (Sie, Ihr, Ihre als Anrede des Lesers), sie/ihr/ihre für mehrere Personen oder für die Bank, Filiale oder ein anderes Ding, und Formen, die schon einen Schrägstrich haben (er/sie, Berater/in).
 Regeln:
-- Verändere sonst nichts: Anrede (Herr, Frau), Adressen, Orte, Firmen- und Bankennamen, Produktnamen, Zahlen, Datumsangaben und alle anderen Wörter bleiben unverändert.
-- Rollen- und Berufsbezeichnungen (Mitarbeiter, Berater, Kunde, Geschäftsleiter usw.) sind keine Namen und bleiben unverändert.
+- Verändere sonst nichts: Adressen, Orte, Firmen- und Bankennamen, Produktnamen, Zahlen, Datumsangaben und alle anderen Wörter bleiben unverändert.
+- Rollen- und Berufsbezeichnungen (Mitarbeiter, Berater, Kunde, Geschäftsleiter usw.) sind keine Namen und werden nicht zu [anonymisiert].
 - Sprache, Rechtschreibung, Zeichensetzung und Zeilenumbrüche unverändert lassen. Nichts ergänzen, nichts übersetzen, nichts bewerten.
-- Ein Text ohne Personennamen wird unverändert zurückgegeben.
+- Ein Text ohne Namen und ohne Hinweis auf das Geschlecht wird unverändert zurückgegeben.
 - Antwort ausschließlich als JSON: {"items":[{"id":<int>,"text":"<Text>"}, ...]} in der Reihenfolge der Eingabe.
 """
 
@@ -235,27 +246,42 @@ GESCHLECHT_DATEI = "anonymisierung_geschlecht.csv"
 # Nur Hinweise in der Prüfdatei (mehrdeutig, ein Mensch entscheidet)
 _HINWEIS_WORTE = re.compile(r"(?<![\w/])(sie|ihr|sein|Frau|Herrn?|Hrn?|Frl|Dame|Mann)(?![\w/])")
 
-# Weitere Abkürzungen der Anrede (Herr, Herrn, Hr., Frau, Fr. erkennt qc/regeln.py): Hrn. = Herrn, Frl. = Fräulein.
-# Behandelt wie dort: mit_name ersetzt Anrede samt Namen, nur_name nur den Namen.
-_TITEL = r"(?:(?:Dr|Mag|Ing|DI|Prof|Dipl)\.?-?\s*)*"
-_ANREDE_ZUSATZ = re.compile(r"\b(Hrn\.?|Frl\.?)\s+" + _TITEL + r"[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜ][a-zäöüß]+)?")
-_ANREDE_ZUSATZ_POST = re.compile(r"\b(?:Hrn|Frl)\.?\s+" + _TITEL + re.escape(rg.MARKE))
+# Anrede vor einem Namen in allen Schreibweisen, die qc/regeln.py nicht kennt: Hr, Hr.Mayer, HR., hr., Hrn., Frl., FRAU,
+# Titel mit Klammer oder Bindestrich (Mag.(FH), Dipl.-Ing.). Läuft vor und nach regeln.py und nach der KI.
+# Behandelt wie dort: mit_name ersetzt Anrede samt Titel und Namen, nur_name nur den Namen.
+_ANREDE_WORT = r"(?:[Hh](?:[Ee][Rr][Rr][Nn]?|[Rr][Nn]?)|[Ff](?:[Rr][Aa][Uu]|[Rr][Ll]?)|Fräulein|Herr/Frau)"
+_TITEL = r"(?:(?:MMag|DDr|Mag|Dr|Ing|DI|Prof|Dipl|Bakk|BSc|MSc|MBA)\.?(?:\s*\(FH\))?(?:\s*-\s*|\s*))*"
+_NAME = r"[A-ZÄÖÜ][A-ZÄÖÜa-zäöüß]+(?:-[A-ZÄÖÜ][A-ZÄÖÜa-zäöüß]+)?"
+# Vor- und Nachname (Frau Magdalena Huber) werden zusammen ersetzt
+_ANREDE_ZUSATZ = re.compile(r"(?<![\w/])(" + _ANREDE_WORT + r")(?:\.\s*|\s+)" + _TITEL + r"(" + _NAME + r")(?:\s+(" + _NAME
+                            + r"))?(?![\w/])")
+_ANREDE_ZUSATZ_POST = re.compile(r"(?<![\w/])" + _ANREDE_WORT + r"(?:\.\s*|\s+)" + _TITEL + re.escape(rg.MARKE))
 
 
 def anrede_zusatz(text, anrede, ausnahmen=frozenset()):
-    """Hrn. und Frl. vor einem Namen wie die übrige Anrede-Regel behandeln (anrede: None, 'mit_name', 'nur_name')."""
+    """Anrede vor einem Namen in jeder Schreibweise wie die übrige Anrede-Regel behandeln (anrede: None, 'mit_name', 'nur_name').
+    Nach der KI: bleibt eine Anrede vor [anonymisiert] stehen, wird sie bei mit_name mit ersetzt."""
     if not anrede or not text:
         return text
 
     def ersetze(m):
-        if m.group(0).split()[-1] in ausnahmen:
-            return m.group(0)
-        return rg.MARKE if anrede == "mit_name" else f"{m.group(1)} {rg.MARKE}"
+        name, zweiter = m.group(2), m.group(3)
+        if name in ausnahmen or name in rg.TITEL or _ist_rolle(name):
+            return m.group(0)  # Herrn Kundenberater: kein Name, wird später Herr/Frau Kundenberater/in
+        ende = m.group(0)
+        rest = ""
+        # Zweites Wort nur, wenn das erste ein Vorname ist (Frau Magdalena Huber), sonst bleibt es (Herr Mayer Termin)
+        if zweiter and (name.lower() not in _vornamen() or zweiter in ausnahmen or _ist_rolle(zweiter)):
+            rest = m.group(0)[m.group(0).rindex(zweiter) - 1:]
+        ersatz = rg.MARKE if anrede == "mit_name" else f"{m.group(1)} {rg.MARKE}"
+        return ersatz + rest
 
     text = _ANREDE_ZUSATZ.sub(ersetze, text)
     if anrede == "mit_name":
         text = _ANREDE_ZUSATZ_POST.sub(rg.MARKE, text)
     return text
+
+
 _HINWEIS_SATZANFANG = re.compile(r"(?:^|[.!?]\s+)(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Sein)(?![\w/])")
 _HINWEIS_ROLLE = re.compile(r"\b[A-ZÄÖÜ][a-zäöüß]*(?:erin|antin|entin|egin|istin|efin)\b")
 # Adjektiv zwischen neutralem Artikel und neutraler Rolle: seine Endung kann das Geschlecht verraten (ein/e netter Berater/in)
@@ -363,21 +389,76 @@ def _rolle_ersetzer(formen):
     return ersetze
 
 
-def rollen_regel():
-    """(Muster, Ersetzungsfunktion) für Rollenwörter aus config/anonymisierung_rollen.csv, ohne diese Datei die eingebaute Liste."""
+_ROLLEN_FORMEN = None
+_VORNAMEN = None
+
+
+def _vornamen():
+    """Vornamen aus config/vornamen_frau.txt und vornamen_herr.txt (klein geschrieben), fehlen sie: leer."""
+    global _VORNAMEN
+    if _VORNAMEN is None:
+        _VORNAMEN = set()
+        for datei in ("vornamen_frau.txt", "vornamen_herr.txt"):
+            pfad = steuerung.CONFIG_DIR / datei
+            if pfad.exists():
+                _VORNAMEN |= {z.strip().lower() for z in fehler.text_lesen(pfad, f"Die Liste {datei}").splitlines()
+                              if z.strip() and not z.lstrip().startswith("#")}
+    return _VORNAMEN
+
+
+def _ist_rolle(wort):
+    """True, wenn das Wort ein Rollenwort laut anonymisierung_rollen.csv ist (auch zusammengesetzt, z. B. Kundenberater)."""
+    global _ROLLEN_FORMEN
+    if _ROLLEN_FORMEN is None:
+        _ROLLEN_FORMEN = _rollen_formen(_rollen_paare())
+    if wort in _ROLLEN_FORMEN:
+        return True
+    return any(z and wort.endswith(f[0].lower() + f[1:]) and len(wort) - len(f) >= _MIN_VORSILBE
+               for f, (_, _, z) in _ROLLEN_FORMEN.items())
+
+
+def _rollen_paare():
     pfad = steuerung.CONFIG_DIR / ROLLEN_DATEI
     if pfad.exists():
-        paare = [(z["maennlich"], z["weiblich"], z["zusammengesetzt"].lower() == "ja")
-                 for z in steuerung.lese(ROLLEN_DATEI, ("maennlich", "weiblich", "zusammengesetzt", "aktiv"))
-                 if z["aktiv"].lower() == "ja" and z["maennlich"] and z["weiblich"]]
-    else:
-        paare = ROLLEN_STANDARD
-    return (_ROLLE_RX, _rolle_ersetzer(_rollen_formen(paare)))
+        return [(z["maennlich"], z["weiblich"], z["zusammengesetzt"].lower() == "ja")
+                for z in steuerung.lese(ROLLEN_DATEI, ("maennlich", "weiblich", "zusammengesetzt", "aktiv"))
+                if z["aktiv"].lower() == "ja" and z["maennlich"] and z["weiblich"]]
+    return ROLLEN_STANDARD
+
+
+def rollen_regel():
+    """(Muster, Ersetzungsfunktion) für Rollenwörter aus config/anonymisierung_rollen.csv, ohne diese Datei die eingebaute Liste."""
+    return (_ROLLE_RX, _rolle_ersetzer(_rollen_formen(_rollen_paare())))
+
+
+# Anrede ohne Namen (der Herr, die Frau, Hr.) wird zu Herr/Frau, der Artikel davor wie bei den Rollen zu beiden Formen.
+# Fr. nur mit Artikel davor (sonst oft Freitag).
+_ANREDE_ALLEIN_M = {"herrn", "herr", "hrn", "hrn.", "hr", "hr."}
+_ANREDE_ALLEIN_RX = re.compile(r"(?:(?<![\w/])(?P<det>(?:[a-zäöüßA-ZÄÖÜ]+/)?(?:" + _ARTIKEL_RX + r"))(?P<sep>\s+)"
+                               r"(?P<adj>(?:[a-zäöüß]+\s+){0,2}))?"
+                               r"(?<![\w/])(?P<wort>[Hh]errn|[Hh]err|[Hh]rn\.?|[Hh]r\.?|HR\.|[Ff]rau|[Ff]rl\.?|Fräulein|Fr\.|Dame)(?![\w/-])")
+
+
+def _anrede_allein(m):
+    wort, det = m.group("wort"), m.group("det")
+    if wort == "Fr." and not det:
+        return m.group(0)
+    neu = "Herr/Frau"
+    if wort.endswith(".") and m.end() == len(m.string):  # Satzende behalten
+        neu += "."
+    if not det:
+        return neu
+    d = det.lower().split("/")[-1]
+    tabelle = _ART_M if wort.lower() in _ANREDE_ALLEIN_M else _ART_W
+    if d in tabelle and "/" not in det:
+        ersatz = tabelle[d]
+        det = ersatz[0].upper() + ersatz[1:] if det[0].isupper() else ersatz
+    return det + m.group("sep") + m.group("adj") + neu
 
 
 def geschlecht_regeln():
     """[(Muster, Ersetzung)] aus config/anonymisierung_geschlecht.csv, ohne diese Datei die eingebaute Liste.
-    Zum Schluss die Rollenwörter (rollen_regel); die Ersetzung ist dort eine Funktion."""
+    Zum Schluss die Rollenwörter (rollen_regel) und die Anrede ohne Namen (Herr/Frau); die Ersetzung ist dort eine Funktion."""
     pfad = steuerung.CONFIG_DIR / GESCHLECHT_DATEI
     if pfad.exists():
         paare = [(z["wort"], z["ersetzung"]) for z in steuerung.lese(GESCHLECHT_DATEI, ("wort", "ersetzung", "aktiv"))
@@ -385,7 +466,8 @@ def geschlecht_regeln():
     else:
         paare = GESCHLECHT_STANDARD
     # Schrägstrich als Grenze: was schon "seine/ihre" heißt, wird nicht noch einmal ersetzt
-    return [(re.compile(rf"(?<![\w/]){re.escape(w)}(?![\w/])"), e) for w, e in paare] + [rollen_regel()]
+    return ([(re.compile(rf"(?<![\w/]){re.escape(w)}(?![\w/])"), e) for w, e in paare]
+            + [rollen_regel(), (_ANREDE_ALLEIN_RX, _anrede_allein)])
 
 
 def geschlecht_neutral(text, regeln):
@@ -435,8 +517,14 @@ def _vorbereiten(zeilen, text_cols, cfg: Config, bestand=None, triage=None, name
                  if (z[c] or "").strip() and (z["id"], c) not in bestand}
     namen_re = rg.namens_regex(cfg, originale) if s["namensliste"] else None
     ausnahmen = rg._liste(cfg.namensliste_ausnahmen)
-    maske = {t: anrede_zusatz(rg.regel_maske(t, namen_re, s["muster"], s["anrede"], ausnahmen), s["anrede"], ausnahmen)
+    # Anrede-Erweiterung vor regeln.py (sonst gilt dort z. B. "Mag" aus "Hr. Mag.(FH) Mayer" als Name) und danach
+    maske = {t: anrede_zusatz(rg.regel_maske(anrede_zusatz(t, s["anrede"], ausnahmen), namen_re, s["muster"], s["anrede"],
+                                             ausnahmen), s["anrede"], ausnahmen)
              for t in sorted(originale)}
+    # Geschlechtsregeln schon vor der KI: was die Regeln erkennen, ist neutral, die KI muss nur noch den Rest finden
+    if s["geschlecht"]:
+        g_regeln = geschlecht_regeln()
+        maske = {t: geschlecht_neutral(m, g_regeln) for t, m in maske.items()}
     if namen_re is not None:
         treffer = Counter(w for t in originale for w in set(namen_re.findall(t)))
         cfg.namensliste_treffer_csv.parent.mkdir(parents=True, exist_ok=True)
@@ -622,7 +710,7 @@ FREIGABE_ANLEITUNG = [
     "3. Setze in der Spalte 'geprüft (x)' ein x, sobald eine Zeile geprüft ist (auch wenn nichts zu ändern war).",
     "4. Gelb sind alle Zeilen, die noch kein x haben. Die Spalte 'Hinweis' nennt Wörter, die ein Name sein könnten oder",
     "   das Geschlecht verraten. Das ist nur eine Hilfe: auch Zeilen mit 'kein Hinweis' müssen gelesen werden.",
-    "   Geschlecht: er/sie, seine/ihre, der/die Berater/in usw. setzt die Regel schon ein. Steht im Hinweis 'Geschlecht',",
+    "   Geschlecht: er/sie, seine/ihre, der/die Berater/in, Herr/Frau usw. setzt die Regel schon ein. Steht im Hinweis 'Geschlecht',",
     "   das Wort prüfen und bei Bedarf neutral schreiben, z. B. 'sie war nett' -> 'er/sie war nett', 'ein/e netter",
     "   Berater/in' -> 'ein/e nette/r Berater/in'.",
     "5. Datei speichern und schließen. Dann im Notebook die Zelle 'Freigabe übernehmen' ausführen.",
