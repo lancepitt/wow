@@ -1,0 +1,47 @@
+Auftrag: Neue Pipeline-Dateien einspielen (Berichte mit Makro, Trends KST, Schritt 10 Mails senden)
+
+Hintergrund: Die Berichte werden künftig als .xlsm mit dem Makro "Filter zurücksetzen" erzeugt, es gibt ein neues Blatt
+Trends KST und im Notebook einen neuen Schritt 10 zum Senden der Mails. Du darfst nur kopieren und verschieben. Nichts
+löschen, nichts in Dateien ändern, das Notebook nicht ausführen.
+
+Ordner: Studienordner ...\02_After Sales\ mit 04_Pipeline\ darin. Vorlage: ...\02_Quick Checks neu\_Vorlage_Studie\04_Pipeline\.
+Dateien aus diesem Repo: vba.py, config.py, excel_bericht.py, excel_dashboard.py, excel_filter.py, excel_trend.py,
+pipeline.py, teilberichte.py, versand.py, QuickChecks_Pipeline.ipynb, VORLAGE_VERSION.txt.
+
+0. Vorher prüfen, sonst abbrechen und melden:
+   - Der Mensch hat in Jupyter den Kernel beendet (Kernel > Shut Down). Im Zweifel nachfragen.
+   - In 04_Pipeline\ liegt keine Datei LAEUFT_GERADE.txt.
+   - In 04_Pipeline\output\ und in 02_Ergebnisse\ liegt keine Datei, deren Name mit ~$ beginnt (Bericht in Excel offen).
+   - _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt beginnt mit "Vorlage Version 5". Steht dort eine andere Version: abbrechen
+     und melden.
+
+1. Sicherung: Ordner 02_After Sales\99_Archiv\2026-12-01_vor_Makro\ anlegen (gibt es ihn, Nummer anhängen) und hineinkopieren:
+   - aus 04_Pipeline\qc\: config.py, excel_bericht.py, excel_dashboard.py, excel_filter.py, excel_trend.py, pipeline.py,
+     teilberichte.py, versand.py (vba.py gibt es noch nicht; falls doch, auch sie)
+   - 04_Pipeline\QuickChecks_Pipeline.ipynb
+   - in den Unterordner vorlage\: dieselben Dateien aus _Vorlage_Studie\04_Pipeline\qc\, das Notebook und VORLAGE_VERSION.txt
+     aus _Vorlage_Studie\04_Pipeline\
+   - in den Unterordner ergebnisse\: alle Dateien aus 02_Ergebnisse\ des aktuellen Berichtsmonats (Unterordner Berichte\),
+     nur kopieren. Die Ablage im Notebook ersetzt dort später die .xlsx durch .xlsm.
+   Danach per Prüfsumme kontrollieren, dass jede Sicherungsdatei gleich dem Original ist.
+
+2. Einspielen (vorhandene ersetzen):
+   - die neun .py-Dateien nach 04_Pipeline\qc\ und nach _Vorlage_Studie\04_Pipeline\qc\
+   - QuickChecks_Pipeline.ipynb nach 04_Pipeline\ und nach _Vorlage_Studie\04_Pipeline\
+   - VORLAGE_VERSION.txt nach _Vorlage_Studie\04_Pipeline\
+   Danach per Prüfsumme kontrollieren, dass jede eingespielte Datei gleich der Datei im Repo ist.
+
+3. Einstellungen vergleichen (nur lesen): Im gesicherten alten Notebook die Code-Zelle, die mit
+   "# EINSTELLUNGEN FÜR DEN MONATSLAUF" beginnt, mit derselben Zelle im neuen Notebook vergleichen. Melden:
+   - jede Variable, deren Wert im alten Notebook anders ist als im neuen (Name, alter Wert, neuer Wert)
+   - den Wert von ZUSAMMENGELEGTE_BLZ im alten Notebook (die Variable gibt es nicht mehr; ist sie nicht leer, ausdrücklich
+     darauf hinweisen)
+   Nichts im Notebook ändern, das macht der Mensch.
+
+4. Nicht anfassen: config\, data\, output\, alle übrigen Dateien in qc\ (vor allem ablage.py, manifest.py, berichte.py,
+   regeln.py, daten.py), das Notebook nicht ausführen.
+
+5. Melden: Name des Sicherungsordners, jede eingespielte Datei mit Ergebnis der Prüfsumme, die Liste aus Punkt 3.
+
+Danach (macht der Mensch, siehe 00_SO_GEHTS.txt): gemeldete Einstellungen ins neue Notebook übernehmen, Notebook von oben
+ausführen, einen Bericht in Excel prüfen, Schritt 10 erst mit SENDEN_FREIGABE senden.

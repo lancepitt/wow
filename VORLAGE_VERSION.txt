@@ -1,4 +1,4 @@
-Vorlage Version 5 vom 30.11.2026 (Stand der Pipeline 02_After Sales).
+Vorlage Version 6 vom 01.12.2026 (Stand der Pipeline 02_After Sales).
 Bei jeder Änderung an qc/ in der Vorlage: Version erhöhen und hier eine Zeile ergänzen, was sich geändert hat.
 Version 1: Share-fähig (relative Pfade, Zugang im Benutzerprofil, umfragen.csv, Sperrdatei LAEUFT_GERADE.txt).
 Version 2: Empfängerliste aus RAITEC (qc/empfaenger.py, config/empfaenger_rollen.csv, vornamen_*.txt, anreden_korrektur.csv),
@@ -8,3 +8,6 @@ Version 3: Verständliche Fehlermeldungen (qc/fehler.py, Netz um jeden Schritt i
            Anonymisierung mit Geschlecht und Hrn./Frl., Mailtext wie im bisherigen Versand (ohne Zahlentabelle).
 Version 4: Rollenwörter neutral (Berater, Beraterin -> der/die Berater/in), Liste in config/anonymisierung_rollen.csv.
 Version 5: Anrede in jeder Schreibweise (Hr, HR., Hr.Mayer, Mag.(FH)), Anrede ohne Namen zu Herr/Frau, KI-Prompt 6 (macht auch das Geschlecht neutral).
+Version 6: Berichte als .xlsm mit Makro "Filter zurücksetzen" (qc/vba.py), neues Blatt Trends KST mit eigenem Filter (Zeitraum, KST),
+           Achse "Anzahl Befragte" folgt dem Zeitraum, BLZ-Zusammenlegung entfernt (nur noch ausschließen), 34000 zusätzlich als
+           voller Excel-Bericht, neuer Schritt 10 "Mails senden" (SENDEN_FREIGABE, Protokoll Versand/gesendet.csv), alter Schritt 10 jetzt 11.

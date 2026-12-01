@@ -1,17 +1,39 @@
-Stand 30.11.2026: Anrede in jeder Schreibweise, Anrede ohne Namen wird Herr/Frau, KI macht auch das Geschlecht neutral
+Stand 01.12.2026: Trends KST, Filter zurücksetzen (Makro), Achse Anzahl Befragte, 34000 als ganzer Excel-Bericht,
+keine BLZ-Zusammenlegung mehr, neuer Schritt 10 Mails senden
 
-Selbst einspielen (Kernel vorher beenden: Kernel > Shut Down):
-1. anonymisierung.py nach 04_Pipeline\qc\ und nach _Vorlage_Studie\04_Pipeline\qc\ (vorhandene ersetzen).
-2. VORLAGE_VERSION.txt nach _Vorlage_Studie\04_Pipeline\ (Version 5).
-Danach den Agenten-Auftrag AGENT_Pruefdateien_beiseite.txt ausführen lassen, dann das Notebook mit ANONYMISIERUNG_KI = True
-von oben laufen lassen.
+Ablauf:
+1. In Jupyter den Kernel beenden (Kernel > Shut Down) und alle Berichte in Excel schließen.
+2. Den Agenten-Auftrag AGENT_Makro_und_Senden_einspielen.txt ausführen lassen. Er sichert, spielt die Dateien ein, prüft sie
+   und meldet, welche Einstellungen im alten Notebook anders waren als im neuen.
+3. Das Notebook QuickChecks_Pipeline.ipynb öffnen, die gemeldeten Einstellungen übernehmen und von oben ausführen.
+   Wer über Schritt 10 senden will: OUTLOOK_ENTWUERFE = False (sonst liegen dieselben Mails zusätzlich als Entwurf in Outlook).
+   Sind für den Monat schon Entwürfe angelegt, bricht 8c ab; dann OUTLOOK_ENTWUERFE = False setzen, die alten Entwürfe in
+   Outlook löschen und ab 8c weiter ausführen.
+4. Einen Bericht in Excel öffnen und kurz prüfen (siehe unten). Danach SMART BI (Schritt 11) und Schritt 10.
 
 Was neu ist:
-- Anrede mit Namen in jeder Schreibweise wird [anonymisiert]: Hr Mayer, Hr.Mayer, HR. Mayer, hr. Mayer, Fr Huber, FRAU HUBER,
-  Hr. Mag.(FH) Mayer, Hr. Dipl.-Ing. Mayer, Frau Magdalena Huber (Vor- und Nachname).
-- Anrede ohne Namen wird Herr/Frau, der Artikel davor beide Formen: der Hr. am Schalter -> der/die Herr/Frau am Schalter,
-  die Dame -> der/die Herr/Frau. Fr. nur mit Artikel davor (sonst oft Freitag).
-- Die Regeln laufen jetzt vor der KI. Die KI bekommt einen neuen Auftrag: Namen samt Anrede ersetzen und zusätzlich alles
-  neutral machen, was die Regeln nicht eindeutig erkennen, vor allem sie/ihr für eine einzelne Person (sie war nett ->
-  er/sie war nett). Höflichkeitsform (Sie haben mir geholfen) und sie für mehrere Personen oder die Bank bleiben.
-- Neuer Prompt: alle offenen Texte gehen einmal neu an die KI (alte KI-Ergebnisse gelten nicht mehr).
+- Die Berichte sind .xlsm (Excel mit Makro). Neben jedem Filter steht der Knopf "Filter zurücksetzen": nimmt alle Häkchen
+  heraus und leert den Zeitraum. Beim ersten Öffnen fragt Excel, ob Makros aktiviert werden sollen: aktivieren.
+  Ohne Makros gehen die Filter weiter, nur der Knopf nicht.
+- Neues Blatt Trends KST: Entwicklung je Quartal oder Halbjahr mit eigenem Filter (Zeitraum, KST). Angehakte KST werden
+  zusammengezählt, ohne Häkchen gilt die ganze Bank. Jeder Punkt hat mindestens 15 Befragte, sonst wird zusammengefasst.
+- Grafik Anzahl Befragte (Dashboard KST): Die Monate auf der Achse folgen dem gewählten Zeitraum. Die Hilfslinien richten
+  sich nach der Größe der Bank (höchstens 5 Linien). Vorher lag fest alle 2 Befragte eine Linie; bei großen Banken
+  lagen sie so dicht, dass sie wie ein schwarzer Balken aussahen.
+- 34000 bekommt zusätzlich zum PDF den ganzen Excel-Bericht; die Teilberichte RLB/HYPO Bankstellen bleiben.
+- BLZ-Zusammenlegung gibt es nicht mehr. Eine Bank, die nicht mehr vorkommen soll, kommt in AUSGESCHLOSSENE_BLZ.
+- Schritt 10 Mails senden: sendet alle Maildateien über Outlook (Absender marktforschung@rlbooe.at). Nur wenn in der Zelle
+  SENDEN_FREIGABE = "SENDEN 2026-11" (Berichtsmonat) steht, sonst zeigt sie nur, was sie senden würde. Gesendete Mails stehen
+  in output\<Monat>\Versand\gesendet.csv; ein zweiter Lauf sendet nur die fehlenden. Alles noch einmal: ERNEUT_SENDEN = True.
+  Test an die eigene Adresse: MAIL_TEST_AN in den Einstellungen. Der bisherige Schritt 10 (von Hand) ist jetzt 11.
+
+Kurz prüfen nach dem Lauf:
+- In 02_Ergebnisse\<Monat>\Berichte liegen die Berichte als .xlsm (27 Banken, dazu 34000 mit PDF und zwei Teilberichten).
+- Ein Bericht: Dashboard KST einen Zeitraum wählen, die Achse Anzahl Befragte zeigt nur diese Monate; Filter zurücksetzen.
+- Schritt 10 ohne Freigabe ausführen: Er nennt die Zahl der Mails und sendet nichts.
+
+Beim ersten echten Senden darauf achten:
+- Outlook kann pro Mail eine Sicherheitsabfrage zeigen; dann mit der IT klären.
+- Das Konto braucht das Recht, im Namen von marktforschung@rlbooe.at zu senden (wie beim bisherigen Versand).
+- Kommt eine .xlsm per Mail oder aus dem Internet, sperrt Windows die Makros (Hinweis "Makros blockiert"). Dann in den
+  Dateieigenschaften "Zulassen" anhaken. Aus dem SMART BI Portal: bitte einmal prüfen, ob .xlsm angenommen wird.
