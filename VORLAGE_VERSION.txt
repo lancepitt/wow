@@ -1,4 +1,4 @@
-Vorlage Version 6 vom 01.12.2026 (Stand der Pipeline 02_After Sales).
+Vorlage Version 7 vom 01.12.2026 (Stand der Pipeline 02_After Sales).
 Bei jeder Änderung an qc/ in der Vorlage: Version erhöhen und hier eine Zeile ergänzen, was sich geändert hat.
 Version 1: Share-fähig (relative Pfade, Zugang im Benutzerprofil, umfragen.csv, Sperrdatei LAEUFT_GERADE.txt).
 Version 2: Empfängerliste aus RAITEC (qc/empfaenger.py, config/empfaenger_rollen.csv, vornamen_*.txt, anreden_korrektur.csv),
@@ -11,3 +11,6 @@ Version 5: Anrede in jeder Schreibweise (Hr, HR., Hr.Mayer, Mag.(FH)), Anrede oh
 Version 6: Berichte als .xlsm mit Makro "Filter zurücksetzen" (qc/vba.py), neues Blatt Trends KST mit eigenem Filter (Zeitraum, KST),
            Achse "Anzahl Befragte" folgt dem Zeitraum, BLZ-Zusammenlegung entfernt (nur noch ausschließen), 34000 zusätzlich als
            voller Excel-Bericht, neuer Schritt 10 "Mails senden" (SENDEN_FREIGABE, Protokoll Versand/gesendet.csv), alter Schritt 10 jetzt 11.
+Version 7: Trends KST mit einer Linie je angehakter KST (bis 6, dazu grau die ganze Bank; mehr als 6: Summe), Adjektiv vor der
+           Rolle geschlechtsneutral (mein/e gewohnte/r Berater/in, KI-Prompt 7), neues Notebook Anonymisierung_Monat_neu.ipynb
+           (Freitexte eines Kontaktmonats neu anonymisieren).

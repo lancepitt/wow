@@ -1,37 +1,41 @@
-Stand 01.12.2026: Trends KST, Filter zurücksetzen (Makro), Achse Anzahl Befragte, 34000 als ganzer Excel-Bericht,
-keine BLZ-Zusammenlegung mehr, Versand wie bisher über Outlook-Entwürfe (neuer Schritt 10 Mails senden wird übersprungen)
+Stand 01.12.2026: Trends KST mit einer Linie je KST, Adjektiv vor der Rolle geschlechtsneutral, Freitexte eines Monats neu
+anonymisieren (Notebook Anonymisierung_Monat_neu.ipynb)
+
+Voraussetzung: Die Übergabe vom 01.12.2026 mit dem Makro "Filter zurücksetzen" ist eingespielt (Vorlage Version 6).
 
 Ablauf:
-1. In Jupyter den Kernel beenden (Kernel > Shut Down) und alle Berichte in Excel schließen.
-2. Den Agenten-Auftrag AGENT_Makro_und_Senden_einspielen.txt ausführen lassen. Er sichert, spielt die Dateien ein, prüft sie
-   und meldet, welche Einstellungen im alten Notebook anders waren als im neuen.
-3. Das Notebook QuickChecks_Pipeline.ipynb öffnen, die gemeldeten Einstellungen übernehmen und von oben ausführen.
-   OUTLOOK_ENTWUERFE = True lassen: Schritt 8c legt die Mails wie bisher als Entwürfe im Outlook dieses Rechners an.
-4. Einen Bericht in Excel öffnen und kurz prüfen (siehe unten). Danach wie bisher Schritt 11: SMART BI, 34000 von Hand,
-   und sobald die Berichte im Portal online sind, die Outlook-Entwürfe stichprobenartig prüfen und senden.
+1. In Jupyter den Kernel beenden (Kernel > Shut Down) und alle Berichte und Prüfdateien in Excel schließen.
+2. Den Agenten-Auftrag AGENT_KST_Linien_und_Adjektiv_einspielen.txt ausführen lassen. Er sichert, spielt die Dateien ein und
+   prüft sie.
+3. November neu anonymisieren: Anonymisierung_Monat_neu.ipynb öffnen. In der Zelle EINSTELLUNGEN steht MONAT = "2026-11".
+   - Zuerst mit AUSFUEHREN = False von oben ausführen: zeigt je Umfrage, wie viele Freitexte es sind.
+   - Dann AUSFUEHREN = True setzen und erneut von oben ausführen. Die Texte des Monats kommen aus dem Bestand (vorher gesichert),
+     werden mit Regeln und KI neu anonymisiert und stehen danach in der Prüfdatei. Nur einmal ausführen.
+   - Die KI braucht den Zugang in %USERPROFILE%\QuickChecks\.env wie im Monatslauf. Meldet die Zelle gescheiterte KI-Aufrufe,
+     sind diese Texte nur mit den Regeln anonymisiert: in der Prüfdatei besonders sorgfältig prüfen.
+4. Prüfdatei(en) data\anonymisierung\pruefung\freigabe_<Umfrage>.xlsx in Excel prüfen wie jeden Monat (Blatt Anleitung),
+   speichern, schließen.
+5. QuickChecks_Pipeline.ipynb öffnen, OUTLOOK_ENTWUERFE = False setzen (die Entwürfe für November sind schon angelegt, sonst hält
+   8c an) und von oben ausführen. Schritt 3b übernimmt die Freigabe, danach entstehen die Berichte mit den neuen Texten.
    Schritt 10 überspringen.
+6. Einen Bericht in Excel öffnen und Trends KST kurz prüfen (siehe unten). Danach wie bisher Schritt 11: SMART BI, 34000 von Hand.
+   OUTLOOK_ENTWUERFE für den nächsten Monat wieder auf True setzen.
 
 Was neu ist:
-- Die Berichte sind .xlsm (Excel mit Makro). Neben jedem Filter steht der Knopf "Filter zurücksetzen": nimmt alle Häkchen
-  heraus und leert den Zeitraum. Beim ersten Öffnen fragt Excel, ob Makros aktiviert werden sollen: aktivieren.
-  Ohne Makros gehen die Filter weiter, nur der Knopf nicht.
-- Neues Blatt Trends KST: Entwicklung je Quartal oder Halbjahr mit eigenem Filter (Zeitraum, KST). Angehakte KST werden
-  zusammengezählt, ohne Häkchen gilt die ganze Bank. Jeder Punkt hat mindestens 15 Befragte, sonst wird zusammengefasst.
-- Grafik Anzahl Befragte (Dashboard KST): Die Monate auf der Achse folgen dem gewählten Zeitraum. Die Hilfslinien richten
-  sich nach der Größe der Bank (höchstens 5 Linien). Vorher lag fest alle 2 Befragte eine Linie; bei großen Banken
-  lagen sie so dicht, dass sie wie ein schwarzer Balken aussahen.
-- 34000 bekommt zusätzlich zum PDF den ganzen Excel-Bericht; die Teilberichte RLB/HYPO Bankstellen bleiben.
-- BLZ-Zusammenlegung gibt es nicht mehr. Eine Bank, die nicht mehr vorkommen soll, kommt in AUSGESCHLOSSENE_BLZ.
-- Versand bleibt wie bisher: Outlook-Entwürfe aus 8c, von Hand gesendet. Der bisherige Schritt 10 (von Hand) heißt jetzt 11.
-- Neu und derzeit nicht benutzt: Schritt 10 Mails senden. Er würde alle Maildateien direkt über Outlook senden, aber nur, wenn
-  in der Zelle SENDEN_FREIGABE = "SENDEN <Berichtsmonat>" steht. Ohne diesen Eintrag sendet er nichts und zeigt nur, was er
-  senden würde. Darum schadet es nicht, wenn er bei "Run All" mitläuft. Überspringen.
+- Trends KST: Jede angehakte KST bekommt eine eigene farbige Linie (bis 6 KST), dazu grau gestrichelt die ganze Bank als Vergleich.
+  Über den Grafiken steht die Legende mit KST und Anzahl Befragte. Alle Linien haben dieselbe Einteilung (Quartal, Halbjahr oder
+  Jahr): die feinste, bei der jede KST in jedem Punkt mindestens 15 Befragte hat. Eine KST, die das nicht einmal je Jahr schafft,
+  zeigt nur ihre Punkte mit mindestens 15 Befragten und ist in der Legende mit * markiert (Lücken). Ohne Häkchen: eine Linie für
+  die ganze Bank wie bisher. Mehr als 6 Häkchen: eine Linie mit der Summe der angehakten KST (Hinweis über den Grafiken).
+  Die KST-Linien haben keine Prozentwerte an den Punkten, damit die Grafik lesbar bleibt.
+- Anonymisierung: Auch ein Adjektiv vor der Rolle wird geschlechtsneutral, z. B. "mein gewohnter Berater" -> "mein/e gewohnte/r
+  Berater/in", "einen netten Berater" -> "einen/eine nette/n Berater/in". Das gilt ab sofort für alle neuen Texte (Regeln und KI).
+- Neues Notebook Anonymisierung_Monat_neu.ipynb: anonymisiert die Freitexte eines Befragungsmonats noch einmal mit KI, wenn die
+  Regeln verbessert wurden. Zurück (falls nötig): die Sicherung aus data\anonymisierung\bestand\sicherung\ wieder als
+  anonymisierung_bestand_<Umfrage>.csv nach data\anonymisierung\bestand\ kopieren und die Prüfdatei aus
+  data\anonymisierung\pruefung\erledigt\ zurückholen.
 
 Kurz prüfen nach dem Lauf:
-- In 02_Ergebnisse\<Monat>\Berichte liegen die Berichte als .xlsm (27 Banken, dazu 34000 mit PDF und zwei Teilberichten).
-- Ein Bericht: Dashboard KST einen Zeitraum wählen, die Achse Anzahl Befragte zeigt nur diese Monate; Filter zurücksetzen.
-- In Outlook unter Entwürfe liegen die Mails des Monats (ohne 34000).
-
-Außerdem:
-- Kommt eine .xlsm per Mail oder aus dem Internet, sperrt Windows die Makros (Hinweis "Makros blockiert"). Dann in den
-  Dateieigenschaften "Zulassen" anhaken. Aus dem SMART BI Portal: bitte einmal prüfen, ob .xlsm angenommen wird.
+- Im Bericht 34000 Blatt Trends KST zwei KST anhaken: zwei farbige Linien und grau die Bank. Filter zurücksetzen.
+- Im Teilbericht HYPO Bankstellen sind 355 und 360 angehakt: zwei Linien, Legende über den Grafiken.
+- In den Blättern mit Texten eines Berichts stichprobenartig nach "Berater/in" suchen: davor steht kein "gewohnter" oder "netter" mehr.

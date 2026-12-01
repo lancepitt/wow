@@ -25,7 +25,7 @@ from . import steuerung
 from . import vba
 from .excel_dashboard import CODES, CYAN, LETZTE, MONAT_KURZ, NAVY, TEXT, Formate, zeichne
 from .excel_filter import Wuerfel
-from .excel_trend import Trend
+from .excel_trend import Trend, TrendKST
 
 EXCEL_NULL = date(1899, 12, 30)
 
@@ -345,7 +345,7 @@ class Bericht:
         zeichne(self, ws_blz, "B")
         zeichne(self, ws_kst, "K")
         Trend(self, ws_tr, ws_trr)
-        Trend(self, ws_trk, ws_trkr, satz="T")
+        TrendKST(self, ws_trk, ws_trkr)
         self._texte(ws_t1, kt.FRAGE_TEXT_BANK,
                     " (Antwort 0-6 bei Weiterempfehlung Bank)", "TextBank", "BankWeiterempfehlung", True)
         self._texte(ws_t2, kt.FRAGE_TEXT_BERATUNG,
