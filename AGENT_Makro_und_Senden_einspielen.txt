@@ -44,4 +44,5 @@ pipeline.py, teilberichte.py, versand.py, QuickChecks_Pipeline.ipynb, VORLAGE_VE
 5. Melden: Name des Sicherungsordners, jede eingespielte Datei mit Ergebnis der Prüfsumme, die Liste aus Punkt 3.
 
 Danach (macht der Mensch, siehe 00_SO_GEHTS.txt): gemeldete Einstellungen ins neue Notebook übernehmen, Notebook von oben
-ausführen, einen Bericht in Excel prüfen, Schritt 10 erst mit SENDEN_FREIGABE senden.
+ausführen, einen Bericht in Excel prüfen, Mails wie bisher über die
+Outlook-Entwürfe aus 8c senden, Schritt 10 überspringen.
