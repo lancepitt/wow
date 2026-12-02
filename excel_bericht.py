@@ -270,7 +270,8 @@ class Rechnung:
         ws.write(r0, 2, "Befragte KST-Blatt")
         ws.write(r0, 3, "Jahr")
         ws.write(r0, 4, "Monat")
-        ws.write(r0, 5, "Achse KST-Blatt")  # einspaltige Beschriftung, z. B. "Aug 25" (Achse folgt dem Zeitraumfilter)
+        ws.write(r0, 5, "Achse KST-Blatt Jahr")  # zweistufige Achse (Jahr | Monat), folgt der Auswahl im Filter
+        ws.write(r0, 6, "Achse KST-Blatt Monat")
         ws.write(r0, 7, "JJJJMM")
         von = self.wf.zeit_ref("K", "von_num")
         erste_ym = f"${xl_col_to_name(7)}${r0 + 2}:${xl_col_to_name(7)}${r0 + 1 + len(self.monate)}"
@@ -289,7 +290,9 @@ class Rechnung:
             ws.write_formula(r, 2, "=" + self.wf.summe("n", "F1", ("ym", xl_rowcol_to_cell(r, 0, col_abs=True))), None, blz_n)
             ws.write_string(r, 3, m_str[:4] if i == 0 or m_str.endswith("-01") else "")
             ws.write_string(r, 4, MONAT_KURZ[int(m_str[5:]) - 1])
-            ws.write_string(r, 5, f"{MONAT_KURZ[mo - 1]} {j % 100:02d}")
+            # Jahr beim ersten gezeigten Monat und im Jänner
+            ws.write_formula(r, 5, f'=IF(OR({i}={self.monat_anf},{mo}=1),"{j}","")', None, str(j) if i == 0 or mo == 1 else "")
+            ws.write_string(r, 6, MONAT_KURZ[mo - 1])
             ws.write_number(r, 7, j * 100 + mo)
         self.monat_ende = r0 + len(self.monate)
         self._tacho_nr = 0

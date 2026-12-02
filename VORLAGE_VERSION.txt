@@ -1,4 +1,4 @@
-Vorlage Version 9 vom 02.12.2026 (Stand der Pipeline 02_After Sales).
+Vorlage Version 10 vom 02.12.2026 (Stand der Pipeline 02_After Sales).
 Bei jeder Änderung an qc/ in der Vorlage: Version erhöhen und hier eine Zeile ergänzen, was sich geändert hat.
 Version 1: Share-fähig (relative Pfade, Zugang im Benutzerprofil, umfragen.csv, Sperrdatei LAEUFT_GERADE.txt).
 Version 2: Empfängerliste aus RAITEC (qc/empfaenger.py, config/empfaenger_rollen.csv, vornamen_*.txt, anreden_korrektur.csv),
@@ -21,3 +21,8 @@ Version 9: Optik wie in den bisherigen Berichten: Registerfarben, Textblätter m
            Befragungsbeginn, Frage im Kopf umbrochen, Seitenlayout mit Dateiname; Dashboard mit großem Dreieck als Vergleichsmarke,
            gepunkteten Min/Max-Linien, "0" über dem Tacho, -100/100 als Zahl, Achsentitel "Zeitpunkt SiCo-Kontakt", Familie bei
            Altersgruppen und Siegertreppchen im Ranking (qc/bilder/familie.png, podest.png), dunkler Kopf der Rangtabelle KST, Donut rosé.
+Version 10: Filterleiste im Dashboard KST und in Trends KST im Design der bisherigen Datenschnitte: je Wert eine Kachel (dunkel =
+           gewählt bzw. nichts gewählt = alle), Klick schaltet um, Klick auf die Überschrift hebt die Gruppe auf (Makro in
+           qc/vba.py, Makros müssen aktiviert sein); Zeitraum von/bis bleibt (Feld im Kachel-Design, Überschrift leert es);
+           Achse der Befragten im Dashboard KST zweistufig (Monat, Jahr); Geschlechter-Ring groß mit Verlauf, Paar im Ring;
+           Schriftgrößen und Fettdruck wie bisher; Symbole in den Karten etwas tiefer; familie.png neu gezeichnet.

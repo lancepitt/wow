@@ -1,45 +1,57 @@
-Stand 02.12.2026: Optik der Berichte wie in den bisher versendeten Berichten (Registerfarben, Textblätter, Dashboard)
+Stand 02.12.2026: Filter im Design der bisherigen Datenschnitte (Kacheln), Dashboard wie bisher (Vorlage Version 10)
 
-Voraussetzung: Die Übergabe vom 02.12.2026 "Wording" ist eingespielt (Vorlage Version 8, in qc\kundentexte.py steht
-GRUPPE_KURZ = "OÖ").
+Voraussetzung: Die Übergabe vom 02.12.2026 "Wording" ist eingespielt (in qc\kundentexte.py steht GRUPPE_KURZ = "OÖ").
+Diese Übergabe enthält die Optik-Übergabe vom 02.12.2026 (Version 9) vollständig mit. Ist Version 9 noch nicht eingespielt,
+reicht diese Übergabe; ist sie schon eingespielt, ist das auch in Ordnung.
 
 Was neu ist:
-- Registerfarben wie bisher: Dashboard BLZ und Trends orange, Dashboard KST und Trends KST dunkelblau, Textblätter hellblau.
-- Textblätter: Monat nur beim ersten Eintrag eines Monats, Zeitraum im Kopf ab Befragungsbeginn (wie in den Eckdaten, z. B.
-  18.07.2025), lange Frage im Kopf wird umbrochen (lief bei "Texte Anmerkungen" über das blaue Band hinaus), Seitenlayout-Ansicht
-  mit Dateiname in der Kopfzeile.
-- Dashboard: großes Dreieck als Vergleichsmarke (OÖ bzw. RB) mit dem Wert darüber, Streuung als gepunktete Linien bei Min und
-  Max, "0" über dem Tacho, -100 und 100 ohne grünes Fehlerdreieck, unter dem Diagramm der Befragten "Zeitpunkt SiCo-Kontakt",
-  Symbol Familie bei Altersgruppen, Siegertreppchen im Ranking, Kopf der Rangtabelle im Dashboard KST dunkel, Geschlechter-Ring
-  rosé und hellblau mit größeren Symbolen, Prozentwerte grau.
-- Zahlen und Rechenformeln sind unverändert (alle 29 Testberichte Zelle für Zelle verglichen: geändert sind nur die Zellen oben).
+- Dashboard KST und Trends KST: Filter rechts im Design der bisherigen Datenschnitte. Je Wert eine Kachel (Geschlecht,
+  Altersgruppe, Kundentyp, KST). Klick auf eine Kachel wählt sie bzw. wählt sie ab. Gewählte Kacheln sind dunkel; ist in
+  einer Gruppe nichts gewählt, sind alle dunkel und es gelten alle Werte. Klick auf die Überschrift einer Gruppe
+  ("✕ Auswahl aufheben" rechts) hebt deren Auswahl auf. "Filter zurücksetzen" hebt alles auf.
+- Zeitraum bleibt frei wählbar ("von" und "bis" als Auswahlliste, z. B. Nov 2025 bis Feb 2026), jetzt als eigenes Feld im
+  gleichen Design. Klick auf die Überschrift "Zeitraum" leert beide Felder. Steht "von nach bis!" rechts, ist von später als bis.
+- WICHTIG: Die Kacheln brauchen aktivierte Makros. Beim Öffnen "Inhalt aktivieren" bzw. "Makros aktivieren" wählen. Ohne
+  Makros bleiben alle Kacheln dunkel (= alle Werte) und ein Klick ändert nichts; der Zeitraum und alle Zahlen gehen weiter.
+- Dashboard: Diagramm der Befragten im Dashboard KST mit Monat und Jahr darunter (wie im Dashboard BLZ), Linie kräftiger;
+  Geschlechter-Ring groß und schmal mit Farbverlauf, Paar im Ring, Prozente links grau, rechts blau; Balken bei Altersgruppen
+  und Kundentyp breiter; Schriftgrößen und Fettdruck wie in den bisherigen Berichten; Symbole in den Karten etwas tiefer;
+  Legende breiter (passt auf zwei Zeilen).
+- Aus der Optik-Übergabe (Version 9, falls noch nicht eingespielt): Registerfarben, Textblätter (Monat nur beim ersten Eintrag,
+  Frage im Kopf umbrochen, Dateiname in der Kopfzeile), großes Dreieck als Vergleichsmarke, gepunktete Min/Max-Linien, "0" über
+  dem Tacho, "Zeitpunkt SiCo-Kontakt", Familie bei Altersgruppen, Siegertreppchen im Ranking.
+- Zahlen sind unverändert: alle 29 Testberichte alt und neu durchgerechnet und Zelle für Zelle verglichen, alle Werte gleich.
 
 Ablauf (von Hand):
 1. In Jupyter den Kernel beenden (Kernel > Shut Down) und alle Berichte und Prüfdateien in Excel schließen.
-2. Sichern: Ordner 02_After Sales\99_Archiv\2026-12-02_vor_Optik\ anlegen und hineinkopieren:
-   04_Pipeline\qc\excel_bericht.py und excel_dashboard.py, dazu in einen Unterordner vorlage\ dieselben zwei aus
-   _Vorlage_Studie\04_Pipeline\qc\ und _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt.
-3. Ersetzen: excel_bericht.py und excel_dashboard.py nach 04_Pipeline\qc\ und nach _Vorlage_Studie\04_Pipeline\qc\;
-   VORLAGE_VERSION.txt nach _Vorlage_Studie\04_Pipeline\ (Kontrolle: erste Zeile "Vorlage Version 9").
-4. Neu dazu: bilder\familie.png und bilder\podest.png nach 04_Pipeline\qc\bilder\ und nach _Vorlage_Studie\04_Pipeline\qc\bilder\.
-   Die vorhandenen Bilder dort bleiben, wie sie sind. Fehlen die zwei neuen Bilder, läuft der Bericht trotzdem (dann wie vorher
-   das Gruppensymbol bei Altersgruppen und kein Siegertreppchen).
+2. Sichern: Ordner 02_After Sales\99_Archiv\2026-12-02_vor_Kacheln\ anlegen und hineinkopieren:
+   04_Pipeline\qc\excel_bericht.py, excel_dashboard.py, excel_filter.py, vba.py und den Ordner 04_Pipeline\qc\bilder\,
+   dazu in einen Unterordner vorlage\ dieselben vier Dateien aus _Vorlage_Studie\04_Pipeline\qc\ und
+   _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt.
+3. Ersetzen: excel_bericht.py, excel_dashboard.py, excel_filter.py, vba.py nach 04_Pipeline\qc\ und nach
+   _Vorlage_Studie\04_Pipeline\qc\; VORLAGE_VERSION.txt nach _Vorlage_Studie\04_Pipeline\ (Kontrolle: erste Zeile
+   "Vorlage Version 10").
+4. Bilder: bilder\familie.png und bilder\podest.png nach 04_Pipeline\qc\bilder\ und nach _Vorlage_Studie\04_Pipeline\qc\bilder\
+   (vorhandene gleichnamige ersetzen). Alle anderen Bilder dort bleiben, wie sie sind.
    Nichts sonst in qc\ anfassen (vor allem nicht ablage.py, manifest.py, berichte.py, regeln.py, daten.py).
-5. Sind für November schon Entwürfe in Outlook: im Ordner Entwürfe löschen (Betreff "Auswertung BLZ … Kundenbefragung Quick Checks
-   Beratungsqualität …" mit dem November) und im Explorer 04_Pipeline\output\2026-11\Versand\outlook_angelegt.txt umbenennen in
-   outlook_angelegt_alt_2026-12-02_optik.txt (sonst legt Schritt 8c keine neuen Entwürfe an).
+5. Sind für den Monat schon Entwürfe in Outlook: im Ordner Entwürfe löschen (Betreff "Auswertung BLZ … Kundenbefragung Quick
+   Checks Beratungsqualität …" mit dem Monat) und im Explorer 04_Pipeline\output\<Monat>\Versand\outlook_angelegt.txt umbenennen
+   in outlook_angelegt_alt_2026-12-02_kacheln.txt (sonst legt Schritt 8c keine neuen Entwürfe an).
 6. QuickChecks_Pipeline.ipynb öffnen, OUTLOOK_ENTWUERFE = True lassen und von oben ausführen. Schritt 10 überspringen.
 7. Kurz prüfen (siehe unten), dann wie bisher Schritt 11: SMART BI, 34000 von Hand, Entwürfe stichprobenartig prüfen und senden.
 
-Kurz prüfen nach dem Lauf, je einen neuen und einen früher versendeten Bericht derselben Bank nebeneinander:
-- Register unten farbig. Dashboard BLZ: Dreieck über dem Balken, darüber "OÖ: ..%", "0" über dem Tacho, Siegertreppchen
-  rechts im Ranking, Familie bei Altersgruppen, "Zeitpunkt SiCo-Kontakt" unter dem Diagramm der Befragten.
-- Dashboard KST: Kopf "Rang | Kostenstelle" dunkel.
-- Textblätter: Monat nur einmal je Monat, Frage vollständig im blauen Kopf, Dateiname oben in der Kopfzeile.
+Kurz prüfen nach dem Lauf (einen Bericht öffnen, Makros aktivieren):
+- Dashboard KST: rechts dunkle Kacheln. Eine Altersgruppe anklicken: nur sie bleibt dunkel, "Auswahl: n Befragte" und die
+  Zahlen links ändern sich, unten steht in der Fußzeile nur diese Altersgruppe. Klick auf die Überschrift "Altersgruppe": wieder
+  alle dunkel.
+- Zeitraum: bei "von" einen Monat aus der Liste wählen, bei "bis" einen späteren: Zahlen und Diagramm der Befragten folgen dem
+  Zeitraum. Klick auf die Überschrift "Zeitraum": beide Felder leer.
+- Trends KST: zwei KST anklicken: zwei farbige Linien und grau die Bank. "Filter zurücksetzen".
+- Teilberichte HYPO Bankstellen und RLB Bankstellen (34000): die vorgewählten Bankstellen sind dunkel, die übrigen weiß
+  (HYPO: 355 und 360).
+- Einen Entwurf in Outlook öffnen und den Anhang öffnen: erscheint die Leiste "Makros wurden blockiert" (Datei aus dem
+  Internet bzw. aus einer Mail), funktionieren die Kacheln beim Empfänger erst nach dem Entsperren (Datei speichern, rechte
+  Maustaste > Eigenschaften > Zulassen). Dann bitte Bescheid geben, bevor gesendet wird.
 
-Nicht geändert, weil nicht von der Pipeline: Im Excel stand beim neuen Bericht die Vertraulichkeit "RBGO vertraulich -
-verschlüsselt", beim alten "RBGO intern". Die Pipeline setzt keine Bezeichnung; Excel setzt sie beim Speichern. Vor dem Senden
-in einem Entwurf den Anhang öffnen und die Bezeichnung prüfen.
-
-Zurück (falls nötig): die Dateien aus 02_After Sales\99_Archiv\2026-12-02_vor_Optik\ wieder an ihre Stelle kopieren und die
-zwei neuen Bilder entfernen.
+Zurück (falls nötig): die Dateien aus 02_After Sales\99_Archiv\2026-12-02_vor_Kacheln\ wieder an ihre Stelle kopieren
+(auch den Ordner bilder\).
