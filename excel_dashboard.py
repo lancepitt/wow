@@ -56,9 +56,17 @@ def _spalte_bei(x):
     return c, x - X[c]
 
 
-def bild(ws, r, x, name, breite, dy=0):
-    """Bild mit linker Kante bei Pixel x (vom Blattanfang) in Zeile r."""
+def bild(ws, r, x, name, breite, dy=0, ersatz=None):
+    """Bild mit linker Kante bei Pixel x (vom Blattanfang) in Zeile r.
+
+    Fehlt das Bild in qc/bilder, wird `ersatz` genommen bzw. nichts eingefügt (neue Symbole kommen erst mit der Übergabe).
+    """
     pfad = BILDER / name
+    if not pfad.exists():
+        if ersatz and (BILDER / ersatz).exists():
+            pfad = BILDER / ersatz
+        else:
+            return
     with Image.open(pfad) as im:
         w = im.size[0]
         dpi = (im.info.get("dpi") or (96, 96))[0] or 96
@@ -197,7 +205,9 @@ def _kpi_diagramm(b, p, feld, breite):
                 ws.write_number(r + off + i, 1, s[key])
                 ws.write_number(r + off + i, 2, i)
     ws.write_number(r + 2, 2, 1)
-    ws.write_formula(r + 2, 3, f'="{q}: "&TEXT(B{r + 3},"0%")&CHAR(10)&"▼"', None, "")
+    # Beschriftung über dem Dreieck: Leerzeilen schaffen Platz für das große Dreieck (eigene Reihe, wie im bisherigen Bericht);
+    # Excel lässt die letzte Leerzeile weg, daher zwei
+    ws.write_formula(r + 2, 3, f'="{q}: "&TEXT(B{r + 3},"0%")&CHAR(10)&" "&CHAR(10)&" "', None, "")
     farbe = MID if kst else ORANGE
     bar = wb.add_chart({"type": "bar", "subtype": "stacked"})
     kat = ["Rechnung", r, 0, r, 0]
@@ -211,16 +221,20 @@ def _kpi_diagramm(b, p, feld, breite):
     sc.add_series({"categories": ["Rechnung", r + 2, 1, r + 2, 1], "values": ["Rechnung", r + 2, 2, r + 2, 2], "marker": {"type": "none"},
                    "line": {"none": True}, "y2_axis": True, "x2_axis": True,
                    "data_labels": {"custom": [{"value": f"=Rechnung!$D${r + 3}"}], "position": "above", "font": {"color": farbe, "size": 8, "bold": True}}})
-    for off in (3, 5):
+    sc.add_series({"categories": ["Rechnung", r + 2, 1, r + 2, 1], "values": ["Rechnung", r + 2, 2, r + 2, 2], "marker": {"type": "none"},
+                   "line": {"none": True}, "y2_axis": True, "x2_axis": True,
+                   "data_labels": {"custom": [{"value": "▼"}], "position": "above", "font": {"color": farbe, "size": 14}}})
+    for off in (3, 5):  # Streuung: gepunktete Linien bei Min und Max, auf dem Balken und auf dem grauen Rest sichtbar
         sc.add_series({"categories": ["Rechnung", r + off, 1, r + off + 1, 1], "values": ["Rechnung", r + off, 2, r + off + 1, 2], "marker": {"type": "none"},
-                       "line": {"color": TEXT, "dash_type": "dash", "width": 1.5}, "y2_axis": True, "x2_axis": True})
+                       "line": {"color": "#8C8C8C", "dash_type": "square_dot", "width": 1.75}, "y2_axis": True, "x2_axis": True})
     sc.set_x2_axis({"min": 0, "max": 1, "visible": False})
     sc.set_y2_axis({"min": 0, "max": 1, "visible": False})
     bar.combine(sc)
     bar.set_legend({"none": True})
-    bar.set_plotarea({"layout": {"x": 0.05, "y": 0.40, "width": 0.90, "height": 0.34}, "fill": {"none": True}})
+    # 100 px hoch ab der Zeile über dem Diagrammbereich: Balken an derselben Stelle wie vorher, darüber Platz für Dreieck und Text
+    bar.set_plotarea({"layout": {"x": 0.05, "y": 0.52, "width": 0.90, "height": 0.27}, "fill": {"none": True}})
     bar.set_chartarea({"fill": {"none": True}, "border": {"none": True}})
-    bar.set_size({"width": breite, "height": 80})
+    bar.set_size({"width": breite, "height": 100})
     return bar
 
 
@@ -254,7 +268,7 @@ def _kpi(b, ws, p, k, c0, c1, titel, sub, feld, icon=None, nps_feld=None, nps_ti
     ws.write(k + 1, c0, sub, F(**weiss, font_size=12 if gross else 9, font_color="#333333", valign="vcenter", indent=2))
     if icon:
         bild(ws, k, X[c1 + 1] - 36, icon, 26, dy=2)
-    diagramm(ws, k + 2, X[c0] + CARD_PAD, _kpi_diagramm(b, p, feld, breite - CARD_PAD * 2))
+    diagramm(ws, k + 1, X[c0] + CARD_PAD, _kpi_diagramm(b, p, feld, breite - CARD_PAD * 2))
     mitte = c0 + (c1 - c0 + 1) // 2
     ws.set_row(k + 6, 26)
     klein = F(**weiss, font_size=8, font_color="#333333", text_wrap=True, valign="top", indent=2)
@@ -276,13 +290,14 @@ def _kpi(b, ws, p, k, c0, c1, titel, sub, feld, icon=None, nps_feld=None, nps_ti
     if not nps_feld:
         return
     zentriert(ws, k + 7, c0, c1, nps_titel, F(**weiss, font_size=9, font_color="#333333", align="center_across", valign="vcenter"))
-    diagramm(ws, k + 8, X[c0] + (breite - 160) // 2, _tacho(b, p, nps_feld))
+    diagramm(ws, k + 8, X[c0] + (breite - 160) // 2, _tacho(b, p, nps_feld), dy=9)
+    zentriert(ws, k + 8, c0 + 3, c0 + 4, 0, F(**weiss, font_size=7, font_color="#555555", align="center_across", valign="top"))  # "0" über dem Bogen
     ref_n = rc.ref(f"{nps_feld}_nps", p)
     zentriert(ws, k + 10, c0 + 3, c0 + 4, f"={ref_n}", F(**weiss, font_size=16, bold=True, font_color=NAVY, align="center_across", valign="bottom", num_format="0"),
               formel=True, cached=rc.wert(f"{nps_feld}_nps"))
-    kl = F(**weiss, font_size=7, font_color="#555555", align="center", valign="top")
-    ws.write(k + 11, c0 + 2, "-100", kl)
-    ws.write(k + 11, c0 + 5, "100", kl)
+    kl = F(**weiss, font_size=7, font_color="#555555", align="center", valign="bottom")
+    ws.write_number(k + 11, c0 + 2, -100, kl)  # als Zahl: als Text zeigte Excel das grüne Fehlerdreieck
+    ws.write_number(k + 11, c0 + 5, 100, kl)
     key = {"BankWeiterempfehlung": "NPS_Bank", "BeratungWeiterempfehlung": "NPS_Beratung"}[nps_feld]
     orange = F(**weiss, font_size=9, bold=True, font_color=MID if kst else ORANGE, align="center_across", valign="top")
     if kst:
@@ -361,7 +376,8 @@ def _struktur(b, ws, p, S0):
         werte = ["Rechnung", rc.monat_start + 1, spalte, rc.monat_ende, spalte]
     ch.add_series({"categories": kat, "values": werte, "line": {"color": NAVY, "width": 2}, "marker": {"type": "none"}})
     ch.set_legend({"none": True})
-    ch.set_x_axis({"num_font": {"size": 7}, "line": {"color": "#999999"}, "major_tick_mark": "none"})
+    ch.set_x_axis({"num_font": {"size": 7}, "line": {"color": "#999999"}, "major_tick_mark": "none",
+                   "name": "Zeitpunkt SiCo-Kontakt", "name_font": {"size": 7, "bold": False}})
     ch.set_y_axis({"num_font": {"size": 7}, "min": 0, "major_unit": _schritt_befragte(b.rows),
                    "major_gridlines": {"visible": True, "line": {"color": "#BBBBBB", "width": 0.5}},
                    "name": "Anzahl Befragte", "name_font": {"size": 7, "bold": False}, "line": {"none": True}})
@@ -374,7 +390,7 @@ def _struktur(b, ws, p, S0):
     gl = b.stats["geschlechter"]
     g0, g1 = rc.zeile[f"ges_{gl[0]}"], rc.zeile[f"ges_{gl[-1]}"]
     dn = wb.add_chart({"type": "doughnut"})
-    farben = {"Weiblich": PURPLE, "Männlich": MID}
+    farben = {"Weiblich": "#C9879F", "Männlich": MID}  # wie im bisherigen Bericht: rosé und hellblau
     dn.add_series({"categories": ["Rechnung", g0, 4, g1, 4], "values": ["Rechnung", g0, spalte, g1, spalte],
                    "points": [{"fill": {"color": farben.get(g, GREY)}, "border": {"color": TILE}} for g in gl]})
     dn.set_hole_size(55)
@@ -384,18 +400,18 @@ def _struktur(b, ws, p, S0):
     dn.set_size({"width": 130, "height": 130})
     xm = X[10] + (X[18] - X[10]) // 2
     diagramm(ws, T0 + 1, xm - 65, dn, dy=10)
-    bild(ws, T0 + 1, xm - 24, "frau.png", 23, dy=64)
-    bild(ws, T0 + 1, xm + 1, "mann.png", 23, dy=64)
-    for gname, c0, c1, farbe, al in (("Weiblich", 10, 11, PURPLE, "right"), ("Männlich", 16, 17, MID, "left")):
+    bild(ws, T0 + 1, xm - 31, "frau.png", 30, dy=60)  # größer, füllt das Loch wie im bisherigen Bericht
+    bild(ws, T0 + 1, xm + 1, "mann.png", 30, dy=60)
+    for gname, c0, c1, farbe, al in (("Weiblich", 10, 11, "#7F7F7F", "right"), ("Männlich", 16, 17, "#7F7F7F", "left")):
         fm = F(bg_color=TILE, bold=True, font_size=16, font_color=farbe, align=al, valign="vcenter", num_format="0%")
         ws.merge_range(T0 + 4, c0, T0 + 5, c1, "", fm)
         if gname in gl:
             ws.write_formula(T0 + 4, c0, f"={rc.ref(f'ges_{gname}', p)}", fm, rc.wert(f"ges_{gname}"))
     # Kacheln 3 und 4: Balken
-    for titel, (c0, c1), namen, praefix, icon in (("Altersgruppen", kachel_spalten[2], b.stats["alter"], "alt", "gruppe.png"),
+    for titel, (c0, c1), namen, praefix, icon in (("Altersgruppen", kachel_spalten[2], b.stats["alter"], "alt", "familie.png"),
                                                   ("Kundentyp", kachel_spalten[3], b.stats["typen"], "typ", "flipchart.png")):
         zentriert(ws, T0, c0, c1, titel, kopf)
-        bild(ws, T0, X[c1 + 1] - 32, icon, 24, dy=1)
+        bild(ws, T0, X[c1 + 1] - 32, icon, 24, dy=1, ersatz="gruppe.png")
         a0, a1 = rc.zeile[f"{praefix}_{namen[0]}"], rc.zeile[f"{praefix}_{namen[-1]}"]
         bc = wb.add_chart({"type": "bar"})
         bc.add_series({"categories": ["Rechnung", a0, 4, a1, 4], "values": ["Rechnung", a0, spalte, a1, spalte], "fill": {"color": NAVY}, "gap": 60,
@@ -418,8 +434,9 @@ def _ranking(b, ws, p, r):
     if p == "K":
         _runde_karte(ws, X[19], X[32], r, r + 11, "#FFFFFF", NAVY)
         ws.merge_range(r, 19, r + 1, 31, f"TOP 3 RANKING IN {kt.BANK_KURZ} - GESAMTSCORE", kopf)
-        ws.merge_range(r + 3, 22, r + 3, 23, "Rang", F(bg_color=CYAN, bold=True, font_size=10, align="center", valign="vcenter"))
-        ws.merge_range(r + 3, 24, r + 3, 27, "Kostenstelle", F(bg_color=CYAN, bold=True, font_size=10, align="center", valign="vcenter"))
+        kopf_tab = F(bg_color=NAVY, font_color="white", bold=True, font_size=10, align="center", valign="vcenter")  # dunkel wie bisher
+        ws.merge_range(r + 3, 22, r + 3, 23, "Rang", kopf_tab)
+        ws.merge_range(r + 3, 24, r + 3, 27, "Kostenstelle", kopf_tab)
         for i in range(3):
             rr = r + 4 + i
             ws.merge_range(rr, 22, rr, 23, f"{i + 1}.", F(**weiss, font_size=11, align="center", valign="vcenter"))
@@ -431,6 +448,7 @@ def _ranking(b, ws, p, r):
     _runde_karte(ws, X[19], X[32], r, r + 11, "#FFFFFF", NAVY)
     ws.merge_range(r, 19, r + 1, 31, f"RANKING IN {kt.GRUPPE_KURZ} - GESAMTSCORE", kopf)
     bild(ws, r, X[31 + 1] - 100, "karte.png", 74, dy=4)
+    bild(ws, r + 1, X[31 + 1] - 32, "podest.png", 24, dy=12)  # Siegertreppchen wie im bisherigen Bericht
     for i, (nr, rest, delta) in enumerate([(rg["rang"], f"Platz von {rg['von']} ausgewerteten Banken", rg["delta"]),
                                            (rg["cluster_rang"], f"Platz von {rg['cluster_von']} gleichen Cluster-Banken", rg["cluster_delta"])]):
         rr = r + 3 + i * 3

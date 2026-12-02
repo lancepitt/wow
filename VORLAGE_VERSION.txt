@@ -1,4 +1,4 @@
-Vorlage Version 8 vom 02.12.2026 (Stand der Pipeline 02_After Sales).
+Vorlage Version 9 vom 02.12.2026 (Stand der Pipeline 02_After Sales).
 Bei jeder Änderung an qc/ in der Vorlage: Version erhöhen und hier eine Zeile ergänzen, was sich geändert hat.
 Version 1: Share-fähig (relative Pfade, Zugang im Benutzerprofil, umfragen.csv, Sperrdatei LAEUFT_GERADE.txt).
 Version 2: Empfängerliste aus RAITEC (qc/empfaenger.py, config/empfaenger_rollen.csv, vornamen_*.txt, anreden_korrektur.csv),
@@ -17,3 +17,7 @@ Version 7: Trends KST mit einer Linie je angehakter KST (bis 6, dazu grau die ga
 Version 8: Wording wie in den bisherigen Berichten: echte Kundentexte in qc/kundentexte.py (OÖ, RB, Raiffeisen OÖ, RBGOÖ,
            Frage- und Itemtexte), Fußzeile GESCHLECHT | ALTER | KUNDENTYP im Dashboard KST, KST-Liste im Titel, ohne Zusatzzeile
            unter dem Ranking, Detailseite links wieder "im Gespräch" und "der Berater / die Beraterin", Legende mit ¦¦.
+Version 9: Optik wie in den bisherigen Berichten: Registerfarben, Textblätter mit Monat nur beim ersten Eintrag, Zeitraum ab
+           Befragungsbeginn, Frage im Kopf umbrochen, Seitenlayout mit Dateiname; Dashboard mit großem Dreieck als Vergleichsmarke,
+           gepunkteten Min/Max-Linien, "0" über dem Tacho, -100/100 als Zahl, Achsentitel "Zeitpunkt SiCo-Kontakt", Familie bei
+           Altersgruppen und Siegertreppchen im Ranking (qc/bilder/familie.png, podest.png), dunkler Kopf der Rangtabelle KST, Donut rosé.
