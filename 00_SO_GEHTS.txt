@@ -1,41 +1,49 @@
-Stand 01.12.2026: Trends KST mit einer Linie je KST, Adjektiv vor der Rolle geschlechtsneutral, Freitexte eines Monats neu
-anonymisieren (Notebook Anonymisierung_Monat_neu.ipynb)
+Stand 02.12.2026: Berichte mit dem gewohnten Wording (wie in den bisher versendeten Berichten)
 
-Voraussetzung: Die Übergabe vom 01.12.2026 mit dem Makro "Filter zurücksetzen" ist eingespielt (Vorlage Version 6).
-
-Ablauf:
-1. In Jupyter den Kernel beenden (Kernel > Shut Down) und alle Berichte und Prüfdateien in Excel schließen.
-2. Den Agenten-Auftrag AGENT_KST_Linien_und_Adjektiv_einspielen.txt ausführen lassen. Er sichert, spielt die Dateien ein und
-   prüft sie.
-3. November neu anonymisieren: Anonymisierung_Monat_neu.ipynb öffnen. In der Zelle EINSTELLUNGEN steht MONAT = "2026-11".
-   - Zuerst mit AUSFUEHREN = False von oben ausführen: zeigt je Umfrage, wie viele Freitexte es sind.
-   - Dann AUSFUEHREN = True setzen und erneut von oben ausführen. Die Texte des Monats kommen aus dem Bestand (vorher gesichert),
-     werden mit Regeln und KI neu anonymisiert und stehen danach in der Prüfdatei. Nur einmal ausführen.
-   - Die KI braucht den Zugang in %USERPROFILE%\QuickChecks\.env wie im Monatslauf. Meldet die Zelle gescheiterte KI-Aufrufe,
-     sind diese Texte nur mit den Regeln anonymisiert: in der Prüfdatei besonders sorgfältig prüfen.
-4. Prüfdatei(en) data\anonymisierung\pruefung\freigabe_<Umfrage>.xlsx in Excel prüfen wie jeden Monat (Blatt Anleitung),
-   speichern, schließen.
-5. QuickChecks_Pipeline.ipynb öffnen, OUTLOOK_ENTWUERFE = False setzen (die Entwürfe für November sind schon angelegt, sonst hält
-   8c an) und von oben ausführen. Schritt 3b übernimmt die Freigabe, danach entstehen die Berichte mit den neuen Texten.
-   Schritt 10 überspringen.
-6. Einen Bericht in Excel öffnen und Trends KST kurz prüfen (siehe unten). Danach wie bisher Schritt 11: SMART BI, 34000 von Hand.
-   OUTLOOK_ENTWUERFE für den nächsten Monat wieder auf True setzen.
+Was falsch war: In den neuen Berichten standen Platzhalter statt der gewohnten Bezeichnungen, z. B. "GRUPPE: 53" statt "OÖ: 53",
+"Ø Wert Gruppe gesamt" statt "Ø Wert Raiffeisen OÖ", "BANK" statt "RB", "ZUFRIEDENHEIT: Fragetext" statt des Fragetextes und
+Feldnamen wie "Gespraech_FinanzielleSituation" statt "- wurde meine aktuelle finanzielle Situation besprochen". Diese Texte stehen
+in qc\kundentexte.py; dort lag die Fassung mit Platzhaltern.
 
 Was neu ist:
-- Trends KST: Jede angehakte KST bekommt eine eigene farbige Linie (bis 6 KST), dazu grau gestrichelt die ganze Bank als Vergleich.
-  Über den Grafiken steht die Legende mit KST und Anzahl Befragte. Alle Linien haben dieselbe Einteilung (Quartal, Halbjahr oder
-  Jahr): die feinste, bei der jede KST in jedem Punkt mindestens 15 Befragte hat. Eine KST, die das nicht einmal je Jahr schafft,
-  zeigt nur ihre Punkte mit mindestens 15 Befragten und ist in der Legende mit * markiert (Lücken). Ohne Häkchen: eine Linie für
-  die ganze Bank wie bisher. Mehr als 6 Häkchen: eine Linie mit der Summe der angehakten KST (Hinweis über den Grafiken).
-  Die KST-Linien haben keine Prozentwerte an den Punkten, damit die Grafik lesbar bleibt.
-- Anonymisierung: Auch ein Adjektiv vor der Rolle wird geschlechtsneutral, z. B. "mein gewohnter Berater" -> "mein/e gewohnte/r
-  Berater/in", "einen netten Berater" -> "einen/eine nette/n Berater/in". Das gilt ab sofort für alle neuen Texte (Regeln und KI).
-- Neues Notebook Anonymisierung_Monat_neu.ipynb: anonymisiert die Freitexte eines Befragungsmonats noch einmal mit KI, wenn die
-  Regeln verbessert wurden. Zurück (falls nötig): die Sicherung aus data\anonymisierung\bestand\sicherung\ wieder als
-  anonymisierung_bestand_<Umfrage>.csv nach data\anonymisierung\bestand\ kopieren und die Prüfdatei aus
-  data\anonymisierung\pruefung\erledigt\ zurückholen.
+- qc\kundentexte.py mit den echten Texten: OÖ, RB, Raiffeisen OÖ, RBGOÖ, Raiffeisenkund:innen, alle Frage- und Itemtexte.
+- Detailseite: links wieder "im Gespräch" und "der Berater / die Beraterin" (stand abgeschnitten als "im" und "der Berater / die").
+- Legende: "¦¦ ... Streuung" wie bisher (vorher ein einzelner Strich).
+- Dashboard KST: unten wieder die Zeile "GESCHLECHT Männlich, Weiblich | ALTER ... | KUNDENTYP ..." (folgt den Häkchen; ohne
+  Häkchen alle Werte), auch auf der Detailseite. Im Titel ohne Häkchen alle KST der Bank ("KST 4, 20, 50, 60"), bei mehr als
+  15 KST "ALLE KST".
+- Dashboard BLZ: unter dem Ranking keine Zusatzzeile "Δ = Abstand zum Erstplatzierten" mehr, keine Zeile "Auswahl: ..." mehr.
+- Zahlen und Rechenformeln sind unverändert (alle 29 Testberichte Zelle für Zelle verglichen).
 
-Kurz prüfen nach dem Lauf:
-- Im Bericht 34000 Blatt Trends KST zwei KST anhaken: zwei farbige Linien und grau die Bank. Filter zurücksetzen.
-- Im Teilbericht HYPO Bankstellen sind 355 und 360 angehakt: zwei Linien, Legende über den Grafiken.
-- In den Blättern mit Texten eines Berichts stichprobenartig nach "Berater/in" suchen: davor steht kein "gewohnter" oder "netter" mehr.
+Voraussetzung: Die Übergabe vom 01.12.2026 "KST-Linien und Adjektiv" ist eingespielt (Vorlage Version 7). Sie hat excel_trend.py,
+excel_bericht.py, anonymisierung.py und Anonymisierung_Monat_neu.ipynb geliefert; diese Übergabe ändert sie nicht.
+
+Ablauf (von Hand):
+1. In Jupyter den Kernel beenden (Kernel > Shut Down) und alle Berichte und Prüfdateien in Excel schließen.
+2. Sichern: Ordner 02_After Sales\99_Archiv\2026-12-02_vor_Wording\ anlegen und hineinkopieren:
+   04_Pipeline\qc\kundentexte.py, excel_dashboard.py, excel_filter.py, dazu in einen Unterordner vorlage\ dieselben drei aus
+   _Vorlage_Studie\04_Pipeline\qc\ und _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt.
+3. Ersetzen: kundentexte.py, excel_dashboard.py, excel_filter.py nach 04_Pipeline\qc\ und nach _Vorlage_Studie\04_Pipeline\qc\;
+   VORLAGE_VERSION.txt nach _Vorlage_Studie\04_Pipeline\. Kontrolle: in qc\kundentexte.py steht GRUPPE_KURZ = "OÖ".
+   Nichts sonst in qc\ anfassen (vor allem nicht ablage.py, manifest.py, berichte.py, regeln.py, daten.py).
+4. Ist der November noch nicht neu anonymisiert: jetzt Anonymisierung_Monat_neu.ipynb laut Anleitung vom 01.12.2026 (Schritt 3)
+   und die Prüfdatei. Dann reicht ein Monatslauf für beides.
+5. Die November-Entwürfe in Outlook löschen (Ordner Entwürfe, Betreff "Auswertung BLZ … Kundenbefragung Quick Checks
+   Beratungsqualität …" mit dem November). Sie tragen die alten Berichte im Anhang und dürfen nicht versendet werden.
+6. Im Explorer 04_Pipeline\output\2026-11\Versand\outlook_angelegt.txt umbenennen in outlook_angelegt_alt_2026-12-02.txt
+   (sonst legt Schritt 8c keine neuen Entwürfe an).
+7. QuickChecks_Pipeline.ipynb öffnen, OUTLOOK_ENTWUERFE = True lassen und von oben ausführen. Es entstehen alle Berichte neu und
+   neue Entwürfe mit den neuen Berichten im Anhang. Schritt 10 überspringen.
+8. Kurz prüfen (siehe unten), dann wie bisher Schritt 11: SMART BI, 34000 von Hand, Entwürfe stichprobenartig prüfen und senden.
+
+Kurz prüfen nach dem Lauf, je einen neuen und einen früher versendeten Bericht derselben Bank nebeneinander:
+- Dashboard BLZ: "OÖ: ..%" über den Balken, "RANKING IN OÖ - GESAMTSCORE", "Eckdaten zur Studie / OÖ Vergleichsdaten",
+  "n=... Raiffeisenkund:innen", Legende "Ø Wert Raiffeisen OÖ" und "... in der RBGOÖ".
+- Detailseite: Fragetexte ausgeschrieben, Items "- wurde meine aktuelle finanzielle Situation besprochen" usw., links
+  "im Gespräch" und "der Berater / die Beraterin".
+- Dashboard KST: "RB: ..%", "Min KST / Max KST", "TOP 3 RANKING IN RB", unten "GESCHLECHT ... | ALTER ... | KUNDENTYP ...".
+- Textblätter: Frage im Kopf als "Was sind die Gründe, warum Sie Ihre Raiffeisenbank nicht stärker weiterempfehlen?".
+- Symbole in den Karten (Bank, Handschlag, Werkzeug, Sterne, Karte OÖ) wie bisher.
+- Einen Entwurf in Outlook öffnen: der Anhang ist der neue Bericht (Dashboard BLZ zeigt "OÖ").
+
+Zurück (falls nötig): die Dateien aus 02_After Sales\99_Archiv\2026-12-02_vor_Wording\ wieder an ihre Stelle kopieren.

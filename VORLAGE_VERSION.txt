@@ -1,4 +1,4 @@
-Vorlage Version 7 vom 01.12.2026 (Stand der Pipeline 02_After Sales).
+Vorlage Version 8 vom 02.12.2026 (Stand der Pipeline 02_After Sales).
 Bei jeder Änderung an qc/ in der Vorlage: Version erhöhen und hier eine Zeile ergänzen, was sich geändert hat.
 Version 1: Share-fähig (relative Pfade, Zugang im Benutzerprofil, umfragen.csv, Sperrdatei LAEUFT_GERADE.txt).
 Version 2: Empfängerliste aus RAITEC (qc/empfaenger.py, config/empfaenger_rollen.csv, vornamen_*.txt, anreden_korrektur.csv),
@@ -14,3 +14,6 @@ Version 6: Berichte als .xlsm mit Makro "Filter zurücksetzen" (qc/vba.py), neue
 Version 7: Trends KST mit einer Linie je angehakter KST (bis 6, dazu grau die ganze Bank; mehr als 6: Summe), Adjektiv vor der
            Rolle geschlechtsneutral (mein/e gewohnte/r Berater/in, KI-Prompt 7), neues Notebook Anonymisierung_Monat_neu.ipynb
            (Freitexte eines Kontaktmonats neu anonymisieren).
+Version 8: Wording wie in den bisherigen Berichten: echte Kundentexte in qc/kundentexte.py (OÖ, RB, Raiffeisen OÖ, RBGOÖ,
+           Frage- und Itemtexte), Fußzeile GESCHLECHT | ALTER | KUNDENTYP im Dashboard KST, KST-Liste im Titel, ohne Zusatzzeile
+           unter dem Ranking, Detailseite links wieder "im Gespräch" und "der Berater / die Beraterin", Legende mit ¦¦.
