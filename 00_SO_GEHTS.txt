@@ -34,6 +34,11 @@ Ablauf (von Hand):
 4. Bilder: bilder\familie.png und bilder\podest.png nach 04_Pipeline\qc\bilder\ und nach _Vorlage_Studie\04_Pipeline\qc\bilder\
    (vorhandene gleichnamige ersetzen). Alle anderen Bilder dort bleiben, wie sie sind.
    Nichts sonst in qc\ anfassen (vor allem nicht ablage.py, manifest.py, berichte.py, regeln.py, daten.py).
+   Wahlweise: Im Ordner bilder_optional\ liegen neu gezeichnete Symbole im Stil der bisherigen (gruppe, flipchart, bank,
+   handschlag, werkzeug, sterne, frau, mann, karte). Sie sind NICHT nötig: die vorhandenen Bilder in qc\bilder\ werden weiter
+   verwendet. Nur wenn ein vorhandenes Symbol fehlt oder ersetzt werden soll, die gleichnamige Datei von dort nach
+   04_Pipeline\qc\bilder\ und _Vorlage_Studie\04_Pipeline\qc\bilder\ kopieren (die bisherige ist in Schritt 2 gesichert).
+   Das Logo (logo.png) ist nicht dabei und bleibt immer das vorhandene.
 5. Sind für den Monat schon Entwürfe in Outlook: im Ordner Entwürfe löschen (Betreff "Auswertung BLZ … Kundenbefragung Quick
    Checks Beratungsqualität …" mit dem Monat) und im Explorer 04_Pipeline\output\<Monat>\Versand\outlook_angelegt.txt umbenennen
    in outlook_angelegt_alt_2026-12-02_kacheln.txt (sonst legt Schritt 8c keine neuen Entwürfe an).
