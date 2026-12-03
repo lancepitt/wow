@@ -1,4 +1,4 @@
-Vorlage Version 11 vom 03.12.2026 (Stand der Pipeline 02_After Sales).
+Vorlage Version 12 vom 03.12.2026 (Stand der Pipeline 02_After Sales).
 Bei jeder Änderung an qc/ in der Vorlage: Version erhöhen und hier eine Zeile ergänzen, was sich geändert hat.
 Version 1: Share-fähig (relative Pfade, Zugang im Benutzerprofil, umfragen.csv, Sperrdatei LAEUFT_GERADE.txt).
 Version 2: Empfängerliste aus RAITEC (qc/empfaenger.py, config/empfaenger_rollen.csv, vornamen_*.txt, anreden_korrektur.csv),
@@ -32,3 +32,6 @@ Version 11: Filterleiste mit Häkchen im Kachel-Design: je Wert eine Kachel mit 
            Balken (Gesamtscore am dicksten), Min/Max und Drittel unter den Balken an den Enden, Tacho mit weißer Linie bei 0, "0"
            darüber, -100 und 100 links und rechts, Zahlen tiefer; Struktur der Befragten tiefer gesetzt, Altersgruppen mittig;
            Filter als Karten mit runden Ecken; Karte im Ranking weiter links; runde Ecken rechts ohne Rand in Excel für Mac.
+Version 12: Abstände in den Balkenkarten (nur qc/excel_dashboard.py): Vergleichsdreieck tiefer, Spitze leicht auf dem Balken,
+           OÖ- bzw. RB-Wert direkt darüber; 1. und 3. Drittel mit mehr Abstand unter Min und Max (überlagerten sich unter
+           Windows); -100 und 100 am Tacho weiter außen (berührten den Bogen).

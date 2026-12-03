@@ -257,10 +257,11 @@ def _kpi_diagramm(b, p, feld, breite, gross=False):
     balken_px = breite - 2 * (BALKEN_RAND - CARD_PAD)
     rest = 0.04
     versatz = round(8 / balken_px, 4)
-    ws.write_number(r + 2, 2, y2(oben + 10))  # Dreieck sitzt auf dem Balken, Text direkt darüber (wie bisher)
-    # Beschriftung über dem Dreieck: Leerzeilen schaffen Platz für das große Dreieck (eigene Reihe, wie im bisherigen Bericht);
-    # Excel lässt die letzte Leerzeile weg, daher zwei
-    ws.write_formula(r + 2, 3, f'="{q}: "&TEXT(B{r + 3},"0%")&CHAR(10)&" "&CHAR(10)&" "', None, "")
+    # Dreieck mit der Spitze ein Stück im Balken (wie im bisherigen Bericht), Text knapp darüber: eigener Punkt je Reihe
+    # (Spalte C Dreieck, Spalte E Text), damit der Abstand zwischen beiden fest ist
+    ws.write_number(r + 2, 2, y2(oben + 19))
+    ws.write_number(r + 2, 4, y2(oben + 19 - 21))
+    ws.write_formula(r + 2, 3, f'="{q}: "&TEXT(B{r + 3},"0%")', None, "")
     farbe = MID if kst else ORANGE
     # Balkenwerte in der oberen Kategorie (Zeile r + 1), untere Kategorie (Zeile r) leer
     ws.write_formula(r + 1, 7, f"=B{r + 1}", None, wert)
@@ -274,7 +275,7 @@ def _kpi_diagramm(b, p, feld, breite, gross=False):
                     "major_gridlines": {"visible": False}, "major_tick_mark": "none", "line": {"none": True}})
     bar.set_y_axis({"visible": False})
     sc = wb.add_chart({"type": "scatter", "subtype": "straight"})
-    sc.add_series({"categories": ["Rechnung", r + 2, 1, r + 2, 1], "values": ["Rechnung", r + 2, 2, r + 2, 2], "marker": {"type": "none"},
+    sc.add_series({"categories": ["Rechnung", r + 2, 1, r + 2, 1], "values": ["Rechnung", r + 2, 4, r + 2, 4], "marker": {"type": "none"},
                    "line": {"none": True}, "y2_axis": True, "x2_axis": True,
                    "data_labels": {"custom": [{"value": f"=Rechnung!$D${r + 3}"}], "position": "above", "font": {"color": farbe, "size": 9, "bold": False}}})
     sc.add_series({"categories": ["Rechnung", r + 2, 1, r + 2, 1], "values": ["Rechnung", r + 2, 2, r + 2, 2], "marker": {"type": "none"},
@@ -290,8 +291,9 @@ def _kpi_diagramm(b, p, feld, breite, gross=False):
     else:
         st = b.ctx["stat"][feld]
         pf = lambda x: f"{_runden(x * 100)}%"
-        texte = [(-versatz, oben + dick + 13, "right", f"Min: {pf(st['min'])}"), (-versatz, oben + dick + 25, "right", f"1. Drittel: {pf(st['d1'])}"),
-                 (1 + versatz, oben + dick + 13, "left", f"Max: {pf(st['max'])}"), (1 + versatz, oben + dick + 25, "left", f"3. Drittel: {pf(st['d3'])}")]
+        # 16 px Zeilenabstand: bei 12 px überlagern sich Min und Drittel unter Windows
+        texte = [(-versatz, oben + dick + 12, "right", f"Min: {pf(st['min'])}"), (-versatz, oben + dick + 28, "right", f"1. Drittel: {pf(st['d1'])}"),
+                 (1 + versatz, oben + dick + 12, "left", f"Max: {pf(st['max'])}"), (1 + versatz, oben + dick + 28, "left", f"3. Drittel: {pf(st['d3'])}")]
     texte = [(0, oben + dick - 6, "left", "0"), (1, oben + dick - 6, "right", "100")] + texte
     for i, (x, px, lage, text) in enumerate(texte):
         ws.write_number(r + i, 9, x)
@@ -391,8 +393,8 @@ def _kpi(b, ws, p, k, c0, c1, titel, sub, feld, icon=None, nps_feld=None, nps_ti
     _textfeld(ws, k + 8, mx, grund - 12, 70, 30, f"=Rechnung!$B${hz + 1}", 16, NAVY, fett=True)
     _textfeld(ws, k + 8, mx, grund + 9, 90, 24, f"=Rechnung!$B${hz + 2}", 10, MID if kst else ORANGE)
     _textfeld(ws, k + 8, mx, grund - radius - 14, 30, 20, "0", 8, "#404040")  # über dem Bogen, genau über der Trennlinie bei 0
-    _textfeld(ws, k + 8, mx - radius - 17, grund - 5, 44, 20, "-100", 7, "#555555")
-    _textfeld(ws, k + 8, mx + radius + 14, grund - 5, 44, 20, "100", 7, "#555555")
+    _textfeld(ws, k + 8, mx - radius - 26, grund - 5, 44, 20, "-100", 7, "#555555")  # mit Abstand zum Bogen (berührte ihn unter Windows)
+    _textfeld(ws, k + 8, mx + radius + 22, grund - 5, 44, 20, "100", 7, "#555555")
     if kst:
         for (zc0, zc1, art, fm) in ((c0, c0 + 1, "min", klein), (c0 + 6, c1, "max", klein_r)):
             ws.merge_range(k + 11, zc0, k + 12, zc1, "", fm)

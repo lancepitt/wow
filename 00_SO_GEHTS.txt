@@ -1,60 +1,32 @@
-Stand 03.12.2026: Filter mit Häkchen im Kachel-Design, Dashboard-Optik wie in den bisherigen Berichten (Vorlage Version 11)
+Stand 03.12.2026: Abstände in den Balkenkarten und am Tacho (Vorlage Version 12)
 
-Voraussetzung: Die Übergabe vom 02.12.2026 "Wording" ist eingespielt (in qc\kundentexte.py steht GRUPPE_KURZ = "OÖ").
-Diese Übergabe enthält die Übergaben "Optik" (Version 9) und "Kacheln" (Version 10) vom 02.12.2026 vollständig mit. Sind sie
-noch nicht eingespielt, reicht diese Übergabe; sind sie schon eingespielt, ist das auch in Ordnung.
+Voraussetzung: Die Übergabe vom 03.12.2026 "Häkchen" (Vorlage Version 11) ist eingespielt. Ist sie es noch nicht, zuerst
+diese einspielen (im Repository der Stand vor diesem Commit, Commit 9ede607), dann diese hier.
+Diese Übergabe ersetzt nur eine Datei: qc\excel_dashboard.py. Alles andere bleibt, wie es ist.
 
 Was neu ist:
-- Filter rechts im Dashboard KST und in Trends KST: Design wie bisher (helle Karten, je Wert eine Kachel), aber wieder mit
-  Häkchen wie am 01.12.2026. Jede Kachel hat vorne ein Häkchen: Klick darauf wählt den Wert bzw. wählt ihn ab. Angehakte
-  Kacheln sind dunkel, die übrigen grau. Ist in einer Gruppe nichts angehakt, gelten alle Werte (rechts steht "alle").
-- Die Häkchen gehen auch ohne Makros. Mit Makros zusätzlich: Klick auf den Text einer Kachel schaltet ihr Häkchen um, Klick
-  auf die Überschrift einer Gruppe ("✕ Auswahl aufheben" rechts) nimmt deren Häkchen heraus, "Filter zurücksetzen" nimmt
-  alle Häkchen heraus und leert den Zeitraum.
-- Zeitraum bleibt frei wählbar ("von" und "bis" als Auswahlliste). Klick auf die Überschrift "Zeitraum" leert beide Felder
-  (mit Makros).
-- Dashboard: Balken dicker (Gesamtscore am dicksten); Min/Max und 1./3. Drittel direkt unter den Enden der Balken; Tacho mit
-  weißer Linie bei 0, "0" mittig darüber, -100 und 100 links und rechts daneben, Zahlen darunter etwas tiefer; Struktur der
-  Befragten etwas tiefer in den Kacheln, Altersgruppen mittig; Karte im Ranking weiter links; runde Ecken sauber.
-- Zahlen sind unverändert: alle 29 Testberichte mit Version 10 durchgerechnet und verglichen, alle Werte gleich (geändert
-  ist nur, wo sie stehen: Min/Max jetzt im Balkendiagramm, Zahlen am Tacho als Textfeld).
+- Bank, Beratung, Servicequalität, Beratungsqualität, Gesamtscore: das Dreieck (OÖ orange, im Dashboard KST RB blau) sitzt
+  tiefer, die Spitze leicht auf dem Balken; der Wert "OÖ: ..%" bzw. "RB: ..%" steht direkt darüber.
+- Unter dem Balken stehen "1. Drittel" und "3. Drittel" mit mehr Abstand unter "Min" und "Max" (sie überlagerten sich).
+- Tacho bei Bank und Beratung: -100 und 100 weiter außen (berührten den Bogen).
+- Zahlen sind unverändert: alle 29 Testberichte mit Version 11 durchgerechnet und verglichen; geändert sind nur Hilfszellen
+  für die Lage der Beschriftungen im Rechenblatt.
 
 Ablauf (von Hand):
 1. In Jupyter den Kernel beenden (Kernel > Shut Down) und alle Berichte und Prüfdateien in Excel schließen.
-2. Sichern: Ordner 02_After Sales\99_Archiv\2026-12-03_vor_Haken\ anlegen und hineinkopieren:
-   04_Pipeline\qc\excel_bericht.py, excel_dashboard.py, excel_filter.py, vba.py und den Ordner 04_Pipeline\qc\bilder\,
-   dazu in einen Unterordner vorlage\ dieselben vier Dateien aus _Vorlage_Studie\04_Pipeline\qc\ und
-   _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt.
-3. Ersetzen: excel_bericht.py, excel_dashboard.py, excel_filter.py, vba.py nach 04_Pipeline\qc\ und nach
-   _Vorlage_Studie\04_Pipeline\qc\; VORLAGE_VERSION.txt nach _Vorlage_Studie\04_Pipeline\ (Kontrolle: erste Zeile
-   "Vorlage Version 11").
-4. Bilder: bilder\familie.png und bilder\podest.png nach 04_Pipeline\qc\bilder\ und nach _Vorlage_Studie\04_Pipeline\qc\bilder\
-   (vorhandene gleichnamige ersetzen; ist Version 10 schon eingespielt, sind sie schon da). Alle anderen Bilder dort bleiben,
-   wie sie sind. Nichts sonst in qc\ anfassen (vor allem nicht ablage.py, manifest.py, berichte.py, regeln.py, daten.py).
-   Wahlweise: Im Ordner bilder_optional\ liegen neu gezeichnete Symbole im Stil der bisherigen (gruppe, flipchart, bank,
-   handschlag, werkzeug, sterne, frau, mann, karte). Sie sind NICHT nötig. Nur wenn ein vorhandenes Symbol fehlt oder ersetzt
-   werden soll, die gleichnamige Datei von dort nach 04_Pipeline\qc\bilder\ und _Vorlage_Studie\04_Pipeline\qc\bilder\ kopieren.
-   Das Logo (logo.png) ist nicht dabei und bleibt immer das vorhandene.
-5. Sind für den Monat schon Entwürfe in Outlook: im Ordner Entwürfe löschen (Betreff "Auswertung BLZ … Kundenbefragung Quick
+2. Sichern: Ordner 02_After Sales\99_Archiv\2026-12-03_vor_Abstaende\ anlegen und hineinkopieren:
+   04_Pipeline\qc\excel_dashboard.py, dazu in einen Unterordner vorlage\ _Vorlage_Studie\04_Pipeline\qc\excel_dashboard.py
+   und _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt.
+3. Ersetzen: excel_dashboard.py nach 04_Pipeline\qc\ und nach _Vorlage_Studie\04_Pipeline\qc\; VORLAGE_VERSION.txt nach
+   _Vorlage_Studie\04_Pipeline\ (Kontrolle: erste Zeile "Vorlage Version 12").
+   Nichts sonst in qc\ anfassen (vor allem nicht ablage.py, manifest.py, berichte.py, regeln.py, daten.py).
+4. Sind für den Monat schon Entwürfe in Outlook: im Ordner Entwürfe löschen (Betreff "Auswertung BLZ … Kundenbefragung Quick
    Checks Beratungsqualität …" mit dem Monat) und im Explorer 04_Pipeline\output\<Monat>\Versand\outlook_angelegt.txt umbenennen
-   in outlook_angelegt_alt_2026-12-03_haken.txt (sonst legt Schritt 8c keine neuen Entwürfe an).
-6. QuickChecks_Pipeline.ipynb öffnen, OUTLOOK_ENTWUERFE = True lassen und von oben ausführen. Schritt 10 überspringen.
-7. Kurz prüfen (siehe unten), dann wie bisher Schritt 11: SMART BI, 34000 von Hand, Entwürfe stichprobenartig prüfen und senden.
+   in outlook_angelegt_alt_2026-12-03_abstaende.txt (sonst legt Schritt 8c keine neuen Entwürfe an).
+5. QuickChecks_Pipeline.ipynb öffnen, OUTLOOK_ENTWUERFE = True lassen und von oben ausführen. Schritt 10 überspringen.
+6. Kurz prüfen: einen Bericht öffnen, im Dashboard BLZ und Dashboard KST bei Bank, Beratung, Servicequalität,
+   Beratungsqualität und Gesamtscore: Dreieck leicht auf dem Balken, Wert direkt darüber, nichts überlappt; unter dem Balken
+   Min/Max und Drittel sauber untereinander; am Tacho -100 und 100 mit Abstand zum Bogen.
+   Dann wie bisher Schritt 11: SMART BI, 34000 von Hand, Entwürfe stichprobenartig prüfen und senden.
 
-Kurz prüfen nach dem Lauf (einen Bericht öffnen):
-- Dashboard KST: rechts graue Kacheln mit leeren Häkchen, bei jeder Gruppe rechts "alle". Bei einer Altersgruppe das Häkchen
-  setzen: die Kachel wird dunkel, "Auswahl: n Befragte" und die Zahlen links ändern sich, unten in der Fußzeile steht nur diese
-  Altersgruppe. Häkchen wieder entfernen: alles wie vorher.
-- Mit Makros ("Inhalt aktivieren" bzw. "Makros aktivieren"): Klick auf den Text einer Kachel setzt ihr Häkchen; Klick auf die
-  Überschrift "Altersgruppe" nimmt die Häkchen der Gruppe heraus; "Filter zurücksetzen" nimmt alle heraus.
-- Zeitraum: bei "von" einen Monat aus der Liste wählen, bei "bis" einen späteren: Zahlen und Diagramm der Befragten folgen dem
-  Zeitraum.
-- Trends KST: zwei KST anhaken: zwei farbige Linien und grau die Bank.
-- Teilberichte HYPO Bankstellen und RLB Bankstellen (34000): die vorgewählten Bankstellen sind angehakt und dunkel
-  (HYPO: 355 und 360), die übrigen grau.
-- Die Häkchen brauchen Excel aus Microsoft 365 (wie am 01.12.2026). Kommt ein Bericht per Mail und Windows blockiert die
-  Makros, gehen die Häkchen trotzdem; nur Klick auf Text, Überschrift und "Filter zurücksetzen" gehen dann erst nach dem
-  Entsperren (Datei speichern, rechte Maustaste > Eigenschaften > Zulassen).
-
-Zurück (falls nötig): die Dateien aus 02_After Sales\99_Archiv\2026-12-03_vor_Haken\ wieder an ihre Stelle kopieren
-(auch den Ordner bilder\).
+Zurück (falls nötig): die Dateien aus 02_After Sales\99_Archiv\2026-12-03_vor_Abstaende\ wieder an ihre Stelle kopieren.
