@@ -9,7 +9,9 @@ VORLAGE_VERSION.txt erneut ersetzen und das Notebook dazulegen (Schritt 3), die 
 Die Fassung 5081fde zeigt bei neueren xlsxwriter-Versionen (ab 3.3) große Lücken zwischen den Überschriften im Filter
 (Geschlecht, KST ...) und ihren Kacheln; diese Fassung behebt das und läuft mit jeder xlsxwriter-Version gleich. Außerdem
 überlagerten sich bei Bank und Beratung unter dem Balken "Min" und "1. Drittel" bzw. "Max" und "3. Drittel"; behoben in
-excel_dashboard.py (Stand 821534c und früher: excel_dashboard.py erneut ersetzen).
+excel_dashboard.py. Danach (Stand 862257d): Dashboard und Trends rund 10 % breiter, damit unter Windows nichts mehr
+abgeschnitten wird ("Top Box Ø der Einzelfragen", "Vermögender Privatkunde"). Bei jedem früheren Stand excel_dashboard.py
+erneut ersetzen.
 
 Was neu ist:
 - Filter rechts im Dashboard KST: Geschlecht, Altersgruppe, Kundentyp und KST stehen zusammen in einem Feld, ohne Leerzeilen
@@ -18,6 +20,9 @@ Was neu ist:
   linksbündig mit gleichem Abstand zum Rand und senkrecht mittig in der Kachel.
 - Karten Bank, Beratung, Servicequalität, Beratungsqualität: Titel fett; "Top Box ..." etwas tiefer, näher am Balken (auch beim
   Gesamtscore); bei Bank und Beratung stehen Min/Max und 1./3. Drittel unter dem Balken etwas tiefer, ohne sich zu überlagern.
+- Dashboard BLZ, Dashboard KST, Trends und Trends KST rund 10 % breiter (Karten und Diagramme wachsen mit, Filter rechts bleibt
+  gleich breit): "Top Box Ø der Einzelfragen" bei Servicequalität und Beratungsqualität und "Vermögender Privatkunde" beim
+  Kundentyp werden unter Windows nicht mehr abgeschnitten.
 - Neu: Notebook Bericht_testen.ipynb im Ordner 04_Pipeline. Es erzeugt den Bericht einer einzelnen Bank aus den Daten des
   letzten Monatslaufs, in wenigen Sekunden: ohne Export, ohne Tibco, ohne Anonymisierung, ohne Mails, ohne Ablage. Der
   Testbericht landet in 04_Pipeline\output\_Test\<Datum_Uhrzeit>\ (Dateiname beginnt mit TEST_), die Monatsberichte bleiben
@@ -45,7 +50,8 @@ Ablauf (von Hand):
    Karte, Kacheln direkt unter ihrer Überschrift (keine Lücken), Kacheln überlappen nicht, Häkchen und Text mittig in der
    Kachel (auch bei KST). Häkchen bei einer Altersgruppe setzen: "Auswahl: n Befragte" ändert sich; Klick auf die
    Überschrift "Altersgruppe" nimmt es wieder heraus. Teilbericht HYPO Bankstellen: 355 und 360 angehakt. Karten: Titel fett,
-   bei Bank und Beratung Min/Max und darunter 1./3. Drittel sauber untereinander, nichts überlagert.
+   bei Bank und Beratung Min/Max und darunter 1./3. Drittel sauber untereinander, nichts überlagert; "Top Box Ø der
+   Einzelfragen" ganz lesbar, beim Kundentyp "Vermögender Privatkunde" ausgeschrieben.
    Dann wie bisher Schritt 11: SMART BI, 34000 von Hand, Entwürfe stichprobenartig prüfen und senden.
 
 Zurück (falls nötig): die Dateien aus 02_After Sales\99_Archiv\2026-12-03_vor_Filter_kompakt\ wieder an ihre Stelle kopieren.

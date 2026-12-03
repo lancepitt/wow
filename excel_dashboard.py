@@ -29,7 +29,9 @@ KAT_ZU = ["trifft voll und ganz zu", "trifft eher zu", "trifft weniger zu", "tri
 KAT_NPS = ["Promotoren (9 bis 10)", "Passive (7 bis 8)", "Detraktoren (0 bis 6)", "k.A."]
 
 # Spaltenraster in Pixel: Rand | Bank-Spalte (8) | Lücke | Beratung-Spalte (8) | Lücke | Struktur 3 (6) | Lücke | Struktur 4 (6) | Rand
-SPALTEN = [18, *[43, 42] * 4, 8, *[43, 42] * 4, 8, *[44] * 6, 8, *[44] * 6, 18]
+# Inhaltsspalten rund 10 % breiter als zuerst (vorher 43/42 und 44 px): unter Windows wurden Texte in den Karten abgeschnitten
+# ("Einzelfragen", "Vermögender Privatkunde"); Ränder (18) und Lücken (8) bleiben, alles in den Karten richtet sich nach X
+SPALTEN = [18, *[47, 46] * 4, 8, *[47, 46] * 4, 8, *[48] * 6, 8, *[48] * 6, 18]
 X = [0]
 for _w in SPALTEN:
     X.append(X[-1] + _w)
@@ -358,8 +360,9 @@ def _kpi(b, ws, p, k, c0, c1, titel, sub, feld, icon=None, nps_feld=None, nps_ti
     _runde_karte(ws, X[c0], X[c1 + 1], k, k + hoehe - 1, "#FFFFFF", NAVY,
                  bottom_row_px=23 if hoehe == 7 else 20)  # letzte Zeile 17 pt bzw. Standard 15 pt
     ws.write(k, c0, titel, F(**weiss, font_size=14 if gross else 11, bold=not gross, font_color=TEXT, valign="vcenter", indent=2))
-    # Untertitel über zwei Zeilen mittig: sitzt näher am Balken (Vergleichswert darüber liegt tiefer, rechts beim Wert)
-    ws.merge_range(k + 1, c0, k + 2, c0 + (c1 - c0) // 2, sub,
+    # Untertitel über zwei Zeilen mittig: sitzt näher am Balken (Vergleichswert darüber liegt tiefer, rechts beim Wert);
+    # über die ganze Kartenbreite, sonst schneidet Excel unter Windows "Top Box Ø der Einzelfragen" ab
+    ws.merge_range(k + 1, c0, k + 2, c1, sub,
                    F(**weiss, font_size=13 if gross else 10, font_color="#333333", valign="vcenter", indent=2))
     if icon:  # Größe wie im bisherigen Bericht
         breite_icon = ICON_BREITE.get(icon, 30)
@@ -531,7 +534,8 @@ def _struktur(b, ws, p, S0):
         bc.set_x_axis({"visible": False, "min": 0, "max": 1, "major_gridlines": {"visible": False}})
         bc.set_chartarea({"fill": {"none": True}, "border": {"none": True}})
         # Altersgruppen: Beschriftung, Balken und Prozente zusammen mittig in der Kachel
-        lage = {"x": 0.43, "width": 0.47} if praefix == "alt" else {"x": 0.50, "width": 0.38}
+        # Kundentyp: links Platz für "Vermögender Privatkunde" (wurde unter Windows mit "..." gekürzt)
+        lage = {"x": 0.43, "width": 0.47} if praefix == "alt" else {"x": 0.55, "width": 0.33}
         bc.set_plotarea({"layout": {**lage, "y": 0.08, "height": 0.84}, "fill": {"none": True}})
         bc.set_size({"width": X[c1 + 1] - X[c0] - CARD_PAD * 2, "height": 150})
         diagramm(ws, T0 + 1, X[c0] + CARD_PAD, bc, dy=8)
@@ -562,8 +566,8 @@ def _ranking(b, ws, p, r):
     _runde_karte(ws, X[19], X[32], r, r + 11, "#FFFFFF", NAVY, bottom_row_px=23)
     ws.merge_range(r, 19, r + 1, 31, f"RANKING IN {kt.GRUPPE_KURZ} - GESAMTSCORE", kopf)
     # Karte wie im bisherigen Bericht bei rund zwei Dritteln der Kartenbreite, Siegertreppchen rechts darunter
-    bild(ws, r, X[19] + 356, "karte.png", 82, dy=4)
-    bild(ws, r + 1, X[19] + 452, "podest.png", 30, dy=14)
+    bild(ws, r, X[19] + 392, "karte.png", 82, dy=4)  # Lage mit der Kartenbreite (Spalten 10 % breiter) mitgezogen
+    bild(ws, r + 1, X[19] + 497, "podest.png", 30, dy=14)
     for i, (nr, rest, delta) in enumerate([(rg["rang"], f"Platz von {rg['von']} ausgewerteten Banken", rg["delta"]),
                                            (rg["cluster_rang"], f"Platz von {rg['cluster_von']} gleichen Cluster-Banken", rg["cluster_delta"])]):
         rr = r + 3 + i * 3

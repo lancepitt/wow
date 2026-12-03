@@ -45,3 +45,5 @@ Version 13: Filter im Dashboard KST kompakt (qc/excel_filter.py): Geschlecht, Al
            Neu: Notebook Bericht_testen.ipynb (Bericht einer Bank aus den vorhandenen Daten testen, Ausgabe output/_Test/).
            Bank und Beratung: Min/Max und 1./3. Drittel überlagerten sich unter Windows (Beschriftung zu nah an der
            Unterkante der Zeichenfläche); Zeichenfläche dort nach unten verlängert, Lage unverändert.
+           Dashboard und Trends rund 10 % breiter (Inhaltsspalten 47/46 bzw. 48 px statt 43/42 bzw. 44 px), Untertitel der
+           Karten über die ganze Kartenbreite, beim Kundentyp mehr Platz für die Beschriftung.
