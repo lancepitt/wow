@@ -19,6 +19,7 @@ NPSF = [NAVY, GREY, DARK, BEIGE]
 CODES = (4, 3, 2, 1)
 BILDER = Path(__file__).with_name("bilder")
 CARD_PAD = 8
+BALKEN_RAND = 30  # px vom Kartenrand bis Balkenanfang bzw. -ende (links "0", rechts "100" daneben)
 CARD_RADIUS = 8
 _CARD_CORNERS = {}
 
@@ -34,23 +35,12 @@ for _w in SPALTEN:
     X.append(X[-1] + _w)
 LETZTE = len(SPALTEN) - 1  # Randspalte rechts
 HELFER = 100  # versteckte Spalte für Bedingungen
+TACHO_B, TACHO_H, TACHO_DY = 160, 120, 13  # Tacho-Diagramm, Mitte = Grundlinie des Halbkreises
+TACHO_RING = 102  # gezeichneter Außendurchmesser des Rings (Excel lässt innen etwas Rand), in Excel gemessen
 
 # Breite der Symbole in Pixel, wie im bisherigen Bericht
 ICON_BREITE = {"gruppe.png": 33, "familie.png": 58, "flipchart.png": 27, "bank.png": 37, "handschlag.png": 46,
                "werkzeug.png": 33, "sterne.png": 52}
-_STRICH = {}
-
-
-def _strich_null():
-    """Dünner grauer Strich (Markierung 0 am Tacho), 2 x 24 px."""
-    if "png" not in _STRICH:
-        im = Image.new("RGBA", (2, 24), (191, 191, 191, 255))
-        b = BytesIO()
-        im.save(b, format="PNG", dpi=(96, 96))
-        _STRICH["png"] = b.getvalue()
-    return _STRICH["png"]
-
-
 MONAT_KURZ = ["Jän", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 
 
@@ -72,11 +62,11 @@ def _spalte_bei(x):
     return c, x - X[c]
 
 
-def bild(ws, r, x, name, breite=None, dy=0, ersatz=None, hoehe=None, mitte=None, rechts=False):
+def bild(ws, r, x, name, breite=None, dy=0, ersatz=None, hoehe=None, mitte=None, rechts=False, max_hoehe=None):
     """Bild mit linker Kante bei Pixel x (vom Blattanfang) in Zeile r.
 
     Größe über `breite` oder `hoehe` (Pixel, Seitenverhältnis bleibt). `mitte`: senkrechte Bildmitte in Pixel ab Zeile r
-    (statt dy). `rechts`: x ist die rechte Kante. Fehlt das Bild in qc/bilder, wird `ersatz` genommen bzw. nichts eingefügt.
+    (statt dy). `rechts`: x ist die rechte Kante. `max_hoehe`: kleiner skalieren, falls das Bild sonst höher würde. Fehlt das Bild in qc/bilder, wird `ersatz` genommen bzw. nichts eingefügt.
     """
     pfad = BILDER / name
     if not pfad.exists():
@@ -88,6 +78,8 @@ def bild(ws, r, x, name, breite=None, dy=0, ersatz=None, hoehe=None, mitte=None,
         w, h = im.size
         dpi = (im.info.get("dpi") or (96, 96))[0] or 96
     s = hoehe / (h * 96 / dpi) if hoehe else breite / (w * 96 / dpi)
+    if max_hoehe:
+        s = min(s, max_hoehe / (h * 96 / dpi))
     if mitte is not None:
         dy = max(0, round(mitte - h * 96 / dpi * s / 2))
     if rechts:
@@ -99,6 +91,18 @@ def bild(ws, r, x, name, breite=None, dy=0, ersatz=None, hoehe=None, mitte=None,
 def diagramm(ws, r, x, ch, dy=0):
     c, dx = _spalte_bei(x)
     ws.insert_chart(r, c, ch, {"x_offset": dx, "y_offset": dy, "object_position": 2})
+
+
+def _textfeld(ws, r, mx, my, breite, hoehe, text, groesse, farbe, fett=False):
+    """Textfeld ohne Rahmen und Füllung, Text mittig um (mx, my) in Pixel ab Zeile r. Text "=Blatt!$A$1" verknüpft die Zelle."""
+    c, dx = _spalte_bei(round(mx - breite / 2))
+    opt = {"x_offset": dx, "y_offset": round(my - hoehe / 2), "width": breite, "height": hoehe, "object_position": 2,
+           "font": {"name": "Arial", "size": groesse, "color": farbe, "bold": fett},
+           "align": {"vertical": "middle", "horizontal": "center"}, "fill": {"none": True}, "line": {"none": True}}
+    if text.startswith("="):
+        opt["textlink"] = text
+        text = ""
+    ws.insert_textbox(r, c, text, opt)
 
 
 def _card_corner(fill, outside, corner, border_color=None, border_width=0, radius=CARD_RADIUS):
@@ -133,11 +137,27 @@ def _runde_karte(ws, x0, x1, r0, r1, fill, outside, bottom_row_px=20,
         row = r0 if corner.startswith("T") else r1
         x = x0 if corner.endswith("L") else x1 - radius
         dy = 0 if corner.startswith("T") else bottom_row_px - radius
+        ecke = _card_corner(fill, outside, corner, border_color, border_width, radius)
+        if corner.endswith("R") and x1 in X and X[X.index(x1) - 1] <= x:
+            # Rechte Ecke als Streifen über die ganze letzte Spalte, an Zellen verankert (endet genau am Spaltenende).
+            # Ein frei gesetztes Bild am Spaltenende landet in Excel für Mac einige Pixel zu früh (heller Rand rechts).
+            col = X.index(x1) - 1
+            breite = x1 - X[col]
+            # 1 px durchsichtig über das Spaltenende hinaus, damit der Anker in der nächsten Spalte liegt (sonst rechnet
+            # Excel für Mac das Ende wieder als Abstand innerhalb der Spalte)
+            with Image.open(BytesIO(ecke)) as eck:
+                band = Image.new("RGBA", (breite + 1, radius), (0, 0, 0, 0))
+                band.paste(eck, (breite - radius, 0))
+            stream = BytesIO()
+            band.save(stream, format="PNG", dpi=(96, 96))
+            ws.insert_image(row, col, f"card_{corner}_{radius}_{breite}.png", {
+                "image_data": stream, "x_offset": 0, "y_offset": dy, "object_position": 1,
+            })
+            continue
         col, dx = _spalte_bei(x)
         name = f"card_{corner}_{radius}.png"
         ws.insert_image(row, col, name, {
-            "image_data": BytesIO(_card_corner(fill, outside, corner, border_color, border_width, radius)),
-            "x_offset": dx, "y_offset": dy, "object_position": 2,
+            "image_data": BytesIO(ecke), "x_offset": dx, "y_offset": dy, "object_position": 2,
         })
 
 
@@ -199,7 +219,7 @@ def _kopf(b, ws, p, r, untertitel, dritte=None, kst_formel=False, satz="K"):
 
 
 # ---- Diagramme -----------------------------------------------------------------------------------
-def _kpi_diagramm(b, p, feld, breite):
+def _kpi_diagramm(b, p, feld, breite, gross=False):
     """Balken 0-100 % mit Vergleichsmarke (Dreieck mit Text) und gestrichelten Linien für Min und Max."""
     wb, rc = b.wb, b.rc
     ws, kst = rc.ws, p == "K"
@@ -216,7 +236,6 @@ def _kpi_diagramm(b, p, feld, breite):
             ref = rc.kst_stat(feld, art)
             for i in range(2):
                 ws.write_formula(r + off + i, 1, f"=IF({ref}=\"\",NA(),{ref})", None, "#N/A")
-                ws.write_number(r + off + i, 2, i)
     else:
         vgl = b.oe["k"][feld]
         s = b.ctx["stat"][feld]
@@ -224,18 +243,34 @@ def _kpi_diagramm(b, p, feld, breite):
         for off, key in ((3, "min"), (5, "max")):
             for i in range(2):
                 ws.write_number(r + off + i, 1, s[key])
-                ws.write_number(r + off + i, 2, i)
-    ws.write_number(r + 2, 2, 1)
+    # Lage in px ab Oberkante des Diagramms: Balken oben, darunter Min und Max (wie im bisherigen Bericht direkt unter dem Balken,
+    # links bündig mit dem Balkenanfang, rechts bündig mit dem Balkenende). Der Balken steht in der oberen von zwei gleich hohen
+    # Kategorien, die untere bleibt leer und trägt die Beschriftung, so sitzt alles unabhängig von Excel-Version und Bildschirm.
+    oben, dick = (48, 52) if gross else (50, 36)  # Gesamtscore deutlich dicker
+    luecke = 0.15
+    band = dick * (1 + luecke)
+    y0 = oben - dick * luecke / 2
+    hoehe_plot = 2 * band
+    y2 = lambda px: round(1 - (px - y0) / hoehe_plot, 4)
+    # Waagerecht: Achsen von -rest bis 1 + rest, damit Beschriftungen knapp neben 0 und 100 Platz haben; Excel rückt
+    # Beschriftungen rund 8 px vom Punkt ab, daher sitzen Min/Max-Punkte um diese 8 px außerhalb des Balkens
+    balken_px = breite - 2 * (BALKEN_RAND - CARD_PAD)
+    rest = 0.04
+    versatz = round(8 / balken_px, 4)
+    ws.write_number(r + 2, 2, y2(oben + 10))  # Dreieck sitzt auf dem Balken, Text direkt darüber (wie bisher)
     # Beschriftung über dem Dreieck: Leerzeilen schaffen Platz für das große Dreieck (eigene Reihe, wie im bisherigen Bericht);
     # Excel lässt die letzte Leerzeile weg, daher zwei
     ws.write_formula(r + 2, 3, f'="{q}: "&TEXT(B{r + 3},"0%")&CHAR(10)&" "&CHAR(10)&" "', None, "")
     farbe = MID if kst else ORANGE
+    # Balkenwerte in der oberen Kategorie (Zeile r + 1), untere Kategorie (Zeile r) leer
+    ws.write_formula(r + 1, 7, f"=B{r + 1}", None, wert)
+    ws.write_formula(r + 1, 8, f"=B{r + 2}", None, 1 - wert)
     bar = wb.add_chart({"type": "bar", "subtype": "stacked"})
-    kat = ["Rechnung", r, 0, r, 0]
-    bar.add_series({"categories": kat, "values": ["Rechnung", r, 1, r, 1], "fill": {"color": NAVY}, "gap": 15,
-                    "data_labels": {"value": True, "num_format": "0%", "position": "inside_end", "font": {"color": "white", "size": 13, "bold": True}}})
-    bar.add_series({"categories": kat, "values": ["Rechnung", r + 1, 1, r + 1, 1], "fill": {"color": TILE}})
-    bar.set_x_axis({"min": 0, "max": 1, "major_unit": 1, "num_format": '[=0]"0";[=1]"100";""', "num_font": {"size": 7},
+    kat = ["Rechnung", r, 0, r + 1, 0]
+    bar.add_series({"categories": kat, "values": ["Rechnung", r, 7, r + 1, 7], "fill": {"color": NAVY}, "gap": round(luecke * 100),
+                    "data_labels": {"value": True, "num_format": "0%", "position": "inside_end", "font": {"color": "white", "size": 15 if gross else 13, "bold": True}}})
+    bar.add_series({"categories": kat, "values": ["Rechnung", r, 8, r + 1, 8], "fill": {"color": TILE}})
+    bar.set_x_axis({"min": -rest, "max": 1 + rest, "major_unit": 1, "label_position": "none",
                     "major_gridlines": {"visible": False}, "major_tick_mark": "none", "line": {"none": True}})
     bar.set_y_axis({"visible": False})
     sc = wb.add_chart({"type": "scatter", "subtype": "straight"})
@@ -245,17 +280,44 @@ def _kpi_diagramm(b, p, feld, breite):
     sc.add_series({"categories": ["Rechnung", r + 2, 1, r + 2, 1], "values": ["Rechnung", r + 2, 2, r + 2, 2], "marker": {"type": "none"},
                    "line": {"none": True}, "y2_axis": True, "x2_axis": True,
                    "data_labels": {"custom": [{"value": "▼"}], "position": "above", "font": {"color": farbe, "size": 14}}})
-    for off in (3, 5):  # Streuung: gepunktete Linien bei Min und Max, auf dem Balken und auf dem grauen Rest sichtbar
+    # Beschriftungen: "0" links und "100" rechts neben dem Balken (unten bündig), Min/Max darunter.
+    # Je Beschriftung eine Zeile ab r in den Spalten J (x), K (y), L (Text)
+    if kst:
+        def kst_txt(art):
+            ref = rc.kst_stat(feld, art)
+            return f'="{"Min" if art == "min" else "Max"} KST: "&IF({ref}="","-",TEXT({ref},"0%"))'
+        texte = [(-versatz, oben + dick + 13, "right", kst_txt("min")), (1 + versatz, oben + dick + 13, "left", kst_txt("max"))]
+    else:
+        st = b.ctx["stat"][feld]
+        pf = lambda x: f"{_runden(x * 100)}%"
+        texte = [(-versatz, oben + dick + 13, "right", f"Min: {pf(st['min'])}"), (-versatz, oben + dick + 25, "right", f"1. Drittel: {pf(st['d1'])}"),
+                 (1 + versatz, oben + dick + 13, "left", f"Max: {pf(st['max'])}"), (1 + versatz, oben + dick + 25, "left", f"3. Drittel: {pf(st['d3'])}")]
+    texte = [(0, oben + dick - 6, "left", "0"), (1, oben + dick - 6, "right", "100")] + texte
+    for i, (x, px, lage, text) in enumerate(texte):
+        ws.write_number(r + i, 9, x)
+        ws.write_number(r + i, 10, y2(px))
+        if text.startswith("="):
+            ws.write_formula(r + i, 11, text, None, "")
+        else:
+            ws.write_string(r + i, 11, text)
+        sc.add_series({"categories": ["Rechnung", r + i, 9, r + i, 9], "values": ["Rechnung", r + i, 10, r + i, 10], "marker": {"type": "none"},
+                       "line": {"none": True}, "y2_axis": True, "x2_axis": True,
+                       "data_labels": {"custom": [{"value": f"=Rechnung!$L${r + i + 1}"}], "position": lage,
+                                       "font": {"color": "#333333", "size": 7 if text in ("0", "100") else 8}}})
+    for off in (3, 5):  # Streuung: gepunktete Linien bei Min und Max, über die Höhe des Balkens
+        for i in range(2):
+            ws.write_number(r + off + i, 2, round(0.5 + 0.5 * i, 4))
         sc.add_series({"categories": ["Rechnung", r + off, 1, r + off + 1, 1], "values": ["Rechnung", r + off, 2, r + off + 1, 2], "marker": {"type": "none"},
                        "line": {"color": "#8C8C8C", "dash_type": "square_dot", "width": 1.75}, "y2_axis": True, "x2_axis": True})
-    sc.set_x2_axis({"min": 0, "max": 1, "visible": False})
+    sc.set_x2_axis({"min": -rest, "max": 1 + rest, "visible": False})
     sc.set_y2_axis({"min": 0, "max": 1, "visible": False})
     bar.combine(sc)
     bar.set_legend({"none": True})
-    # 100 px hoch ab der Zeile über dem Diagrammbereich: Balken an derselben Stelle wie vorher, darüber Platz für Dreieck und Text
-    bar.set_plotarea({"layout": {"x": 0.05, "y": 0.52, "width": 0.90, "height": 0.27}, "fill": {"none": True}})
+    hoehe = round(y0 + hoehe_plot + 2)
+    rand = (breite - balken_px * (1 + 2 * rest)) / 2 / breite
+    bar.set_plotarea({"layout": {"x": rand, "width": 1 - 2 * rand, "y": y0 / hoehe, "height": hoehe_plot / hoehe}, "fill": {"none": True}})
     bar.set_chartarea({"fill": {"none": True}, "border": {"none": True}})
-    bar.set_size({"width": breite, "height": 100})
+    bar.set_size({"width": breite, "height": hoehe})
     return bar
 
 
@@ -264,14 +326,17 @@ def _tacho(b, p, nps_feld):
     ref_n = rc.ref(f"{nps_feld}_nps", p)
     zeile0, spalte0 = rc.tacho_zellen(ref_n, rc.wert(f"{nps_feld}_nps"))
     dc = b.wb.add_chart({"type": "doughnut"})
-    dc.add_series({"values": ["Rechnung", zeile0, spalte0, zeile0 + 2, spalte0],
-                   "points": [{"fill": {"color": NAVY}}, {"fill": {"color": TILE}}, {"fill": {"none": True}, "border": {"none": True}}]})
+    weiss = {"color": "#FFFFFF", "width": 1.5}  # weiße Trennlinie bei 0 und am Ende des Werts (wie im bisherigen Bericht)
+    dc.add_series({"values": ["Rechnung", zeile0, spalte0, zeile0 + 4, spalte0],
+                   "points": [{"fill": {"color": NAVY}, "border": weiss}, {"fill": {"color": TILE}, "border": weiss},
+                              {"fill": {"color": NAVY}, "border": weiss}, {"fill": {"color": TILE}, "border": weiss},
+                              {"fill": {"none": True}, "border": {"none": True}}]})
     dc.set_rotation(270)
     dc.set_hole_size(62)
     dc.set_legend({"none": True})
     dc.set_chartarea({"fill": {"none": True}, "border": {"none": True}})
     dc.set_plotarea({"layout": {"x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0}, "fill": {"none": True}})
-    dc.set_size({"width": 160, "height": 120})
+    dc.set_size({"width": TACHO_B, "height": TACHO_H})
     return dc
 
 
@@ -284,15 +349,19 @@ def _kpi(b, ws, p, k, c0, c1, titel, sub, feld, icon=None, nps_feld=None, nps_ti
     hoehe = 13 if nps_feld else 8 if gross else 7
     flaeche(ws, k, c0, k + hoehe - 1, c1, F(**weiss))
     _runde_karte(ws, X[c0], X[c1 + 1], k, k + hoehe - 1, "#FFFFFF", NAVY,
-                 bottom_row_px=35 if hoehe == 7 else 20)
+                 bottom_row_px=23 if hoehe == 7 else 20)  # letzte Zeile 17 pt bzw. Standard 15 pt
     ws.write(k, c0, titel, F(**weiss, font_size=14 if gross else 11, font_color=TEXT, valign="vcenter", indent=2))
     ws.write(k + 1, c0, sub, F(**weiss, font_size=13 if gross else 10, font_color="#333333", valign="vcenter", indent=2))
     if icon:  # Größe wie im bisherigen Bericht
         breite_icon = ICON_BREITE.get(icon, 30)
-        bild(ws, k, X[c1 + 1] - breite_icon - 10, icon, breite_icon, dy=7)
-    diagramm(ws, k + 1, X[c0] + CARD_PAD, _kpi_diagramm(b, p, feld, breite - CARD_PAD * 2))
+        bild(ws, k, X[c1 + 1] - 10, icon, breite_icon, dy=2, rechts=True, max_hoehe=24)  # Abstand zur Vergleichsmarke
+    diagramm(ws, k + 1, X[c0] + CARD_PAD, _kpi_diagramm(b, p, feld, breite - CARD_PAD * 2, gross))
     mitte = c0 + (c1 - c0 + 1) // 2
-    ws.set_row(k + 6, 26)
+    # Zeilen unter Titel bis Ende des Balkens gleich hoch (zusammen wie vorher 5 x 15 pt + 26 pt): keine einzelne hohe Zeile,
+    # die rechts in der Filterleiste eine Kachel zu hoch machen würde
+    for i in range(1, 7):
+        ws.set_row(k + i, 17)
+    # Min und Max unter dem Balken stehen im Diagramm (_kpi_diagramm); hier nur noch die Formate für den Tacho
     klein = F(**weiss, font_size=7, font_color="#333333", text_wrap=True, valign="top", indent=2)
     klein_r = F(**weiss, font_size=7, font_color="#333333", text_wrap=True, valign="top", align="right", indent=2)
     s = b.ctx["stat"]
@@ -301,38 +370,34 @@ def _kpi(b, ws, p, k, c0, c1, titel, sub, feld, icon=None, nps_feld=None, nps_ti
             ref = rc.kst_stat(f, art)
             fmt = "0" if nps else "0%"
             return f'="{"Min" if art == "min" else "Max"} KST: "&IF({ref}="","-",TEXT({ref},"{fmt}"))'
-        for (zc0, zc1, art, fm) in ((c0, mitte - 1, "min", klein), (mitte, c1, "max", klein_r)):
-            ws.merge_range(k + 6, zc0, k + 6, zc1, "", fm)
-            ws.write_formula(k + 6, zc0, txt(feld, art), fm, "")
-    else:
-        st = s[feld]
-        pf = lambda x: f"{_runden(x * 100)}%"
-        ws.merge_range(k + 6, c0, k + 6, mitte - 1, f"Min: {pf(st['min'])}\n1. Drittel: {pf(st['d1'])}", klein)
-        ws.merge_range(k + 6, mitte, k + 6, c1, f"Max: {pf(st['max'])}\n3. Drittel: {pf(st['d3'])}", klein_r)
     if not nps_feld:
         return
     zentriert(ws, k + 7, c0, c1, nps_titel, F(**weiss, font_size=10, font_color="#333333", align="center_across", valign="vcenter"))
-    diagramm(ws, k + 8, X[c0] + (breite - 160) // 2, _tacho(b, p, nps_feld), dy=9)
-    zentriert(ws, k + 8, c0 + 3, c0 + 4, 0, F(**weiss, font_size=7, font_color="#555555", align="center_across", valign="top"))  # "0" über dem Bogen
-    # Strich bei 0 quer über den Bogen (Mitte der Karte = Spaltengrenze c0 + 4), wie im bisherigen Bericht
-    c_mitte, dx = _spalte_bei(X[c0] + breite // 2 - 1)
-    ws.insert_image(k + 8, c_mitte, "strich_null.png", {"image_data": BytesIO(_strich_null()), "x_offset": dx, "y_offset": 9,
-                                                       "object_position": 2})
-    ref_n = rc.ref(f"{nps_feld}_nps", p)
-    zentriert(ws, k + 10, c0 + 3, c0 + 4, f"={ref_n}", F(**weiss, font_size=16, bold=True, font_color=NAVY, align="center_across", valign="bottom", num_format="0"),
-              formel=True, cached=rc.wert(f"{nps_feld}_nps"))
-    kl = F(**weiss, font_size=7, font_color="#555555", align="center", valign="bottom")
-    ws.write_number(k + 11, c0 + 2, -100, kl)  # als Zahl: als Text zeigte Excel das grüne Fehlerdreieck
-    ws.write_number(k + 11, c0 + 5, 100, kl)
+    x_tacho = X[c0] + (breite - TACHO_B) // 2
+    diagramm(ws, k + 8, x_tacho, _tacho(b, p, nps_feld), dy=TACHO_DY)
+    # Zahlen am Halbkreis als Textfelder, damit sie unabhängig von den Spalten genau sitzen (wie im bisherigen Bericht):
+    # Wert unten im Halbkreis auf der Grundlinie, Vergleichswert darunter, -100 und 100 links und rechts neben den Enden
+    mx, grund, radius = x_tacho + TACHO_B / 2, TACHO_DY + TACHO_H / 2, TACHO_RING / 2
     key = {"BankWeiterempfehlung": "NPS_Bank", "BeratungWeiterempfehlung": "NPS_Beratung"}[nps_feld]
-    orange = F(**weiss, font_size=10, font_color=MID if kst else ORANGE, align="center_across", valign="top")
+    ref_n = rc.ref(f"{nps_feld}_nps", p)
+    hz = rc.reserviere(2)
+    ws_r = rc.ws
+    ws_r.write(hz, 0, f"{p} {nps_feld} Tacho")
+    ws_r.write_formula(hz, 1, f'=TEXT({ref_n},"0")', None, str(_runden(rc.wert(f"{nps_feld}_nps"))))
     if kst:
-        zentriert(ws, k + 11, c0 + 3, c0 + 4, f'="{kt.BANK_KURZ}: "&TEXT({rc.ref(nps_feld + "_nps", "D")},"0")', orange, formel=True, cached="")
+        ws_r.write_formula(hz + 1, 1, f'="{kt.BANK_KURZ}: "&TEXT({rc.ref(nps_feld + "_nps", "D")},"0")', None, "")
+    else:
+        ws_r.write_string(hz + 1, 1, f"{kt.GRUPPE_KURZ}: {_runden(b.oe['k'][key]['nps'])}")
+    _textfeld(ws, k + 8, mx, grund - 12, 70, 30, f"=Rechnung!$B${hz + 1}", 16, NAVY, fett=True)
+    _textfeld(ws, k + 8, mx, grund + 9, 90, 24, f"=Rechnung!$B${hz + 2}", 10, MID if kst else ORANGE)
+    _textfeld(ws, k + 8, mx, grund - radius - 14, 30, 20, "0", 8, "#404040")  # über dem Bogen, genau über der Trennlinie bei 0
+    _textfeld(ws, k + 8, mx - radius - 17, grund - 5, 44, 20, "-100", 7, "#555555")
+    _textfeld(ws, k + 8, mx + radius + 14, grund - 5, 44, 20, "100", 7, "#555555")
+    if kst:
         for (zc0, zc1, art, fm) in ((c0, c0 + 1, "min", klein), (c0 + 6, c1, "max", klein_r)):
             ws.merge_range(k + 11, zc0, k + 12, zc1, "", fm)
             ws.write_formula(k + 11, zc0, txt(nps_feld, art, True), fm, "")
     else:
-        zentriert(ws, k + 11, c0 + 3, c0 + 4, f"{kt.GRUPPE_KURZ}: {_runden(b.oe['k'][key]['nps'])}", orange)
         st = s[key]
         ws.merge_range(k + 11, c0, k + 12, c0 + 1, f"Min: {_runden(st['min'])}\n1. Drittel: {_runden(st['d1'])}", klein)
         ws.merge_range(k + 11, c0 + 6, k + 12, c1, f"Max: {_runden(st['max'])}\n3. Drittel: {_runden(st['d3'])}", klein_r)
@@ -379,16 +444,19 @@ def _struktur(b, ws, p, S0):
     ws.write(S0, 1, "STRUKTUR DER BEFRAGTEN", F(bg_color="white", font_size=15, font_color=TEXT, valign="vcenter", indent=1, top=1, top_color=ORANGE,
                                                  left=1, left_color=ORANGE))
     T0 = S0 + 2
+    # Kachel 9 Zeilen = 180 px wie bisher: Überschrift 26 px (etwas tiefer), unten 14 px, Inhalt dadurch weiter unten
+    ws.set_row(T0, 19.5)
+    ws.set_row(T0 + 8, 10.5)
     kachel = F(bg_color=TILE)
-    kopf = F(bg_color=TILE, bold=True, font_size=12, font_color=TEXT, align="center_across", valign="vcenter")
+    kopf = F(bg_color=TILE, bold=True, font_size=12, font_color=TEXT, align="center_across", valign="bottom")
     kachel_spalten = [(1, 8), (10, 17), (19, 24), (26, 31)]
     for c0, c1 in kachel_spalten:
         flaeche(ws, T0, c0, T0 + 8, c1, kachel)
-        _runde_karte(ws, X[c0], X[c1 + 1], T0, T0 + 8, TILE, "#FFFFFF")
+        _runde_karte(ws, X[c0], X[c1 + 1], T0, T0 + 8, TILE, "#FFFFFF", bottom_row_px=14)
     n_ref = rc.ref("n", p)
     # Kachel 1: Anzahl und Verlauf
     zentriert(ws, T0, 1, 8, f'={n_ref}&" Befragte"', kopf, formel=True, cached=f"{rc.wert('n')} Befragte")
-    bild(ws, T0, X[1] + 8, "gruppe.png", ICON_BREITE["gruppe.png"], dy=1)
+    bild(ws, T0, X[1] + 8, "gruppe.png", ICON_BREITE["gruppe.png"], dy=6)
     ch = wb.add_chart({"type": "line"})
     if p == "K":
         # Achse folgt dem Zeitraumfilter: benannte Bereiche (BEREICH.VERSCHIEBEN) nur über die Monate im gewählten Zeitraum
@@ -410,8 +478,8 @@ def _struktur(b, ws, p, S0):
                    "name": "Anzahl Befragte", "name_font": {"size": 7, "bold": False}, "line": {"none": True}})
     ch.set_chartarea({"fill": {"none": True}, "border": {"none": True}})
     ch.set_plotarea({"fill": {"none": True}})
-    ch.set_size({"width": X[9] - X[1] - CARD_PAD * 2, "height": 156})
-    diagramm(ws, T0 + 1, X[1] + CARD_PAD, ch, dy=2)
+    ch.set_size({"width": X[9] - X[1] - CARD_PAD * 2, "height": 150})
+    diagramm(ws, T0 + 1, X[1] + CARD_PAD, ch, dy=8)
     # Kachel 2: Geschlecht
     zentriert(ws, T0, 10, 17, "Geschlechtsverteilung", kopf)
     gl = b.stats["geschlechter"]
@@ -428,22 +496,23 @@ def _struktur(b, ws, p, S0):
     dn.set_chartarea({"fill": {"none": True}, "border": {"none": True}})
     dn.set_plotarea({"layout": {"x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0}, "fill": {"none": True}})
     # großer, schmaler Ring über die ganze Kartenhöhe wie im bisherigen Bericht, Paar im Loch, Prozente links und rechts
-    dn.set_size({"width": 132, "height": 132})
+    ring, frei_oben = 120, 22  # Fläche unter der Überschrift: 7 x 20 px + 14 px = 154 px, Ring etwas unter der Mitte (wie Überschrift und Balken)
+    dn.set_size({"width": ring, "height": ring})
     xm = X[10] + (X[18] - X[10]) // 2
-    diagramm(ws, T0 + 1, xm - 66, dn, dy=0)
-    bild(ws, T0 + 1, xm - 1, "frau.png", hoehe=44, mitte=66, rechts=True)
-    bild(ws, T0 + 1, xm + 1, "mann.png", hoehe=44, mitte=66)
+    diagramm(ws, T0 + 1, xm - ring // 2, dn, dy=frei_oben)
+    bild(ws, T0 + 1, xm - 1, "frau.png", hoehe=40, mitte=frei_oben + ring // 2, rechts=True)
+    bild(ws, T0 + 1, xm + 1, "mann.png", hoehe=40, mitte=frei_oben + ring // 2)
     for gname, c0, c1, farbe in (("Weiblich", 10, 11, "#7F8797"), ("Männlich", 16, 17, "#4A78B5")):
         fm = F(bg_color=TILE, font_size=18, font_color=farbe, align="center", valign="vcenter", num_format="0%")
-        ws.merge_range(T0 + 3, c0, T0 + 5, c1, "", fm)
+        ws.merge_range(T0 + 4, c0, T0 + 5, c1, "", fm)  # Mitte der Zeilen (106 px) etwa Mitte des Rings (108 px)
         if gname in gl:
-            ws.write_formula(T0 + 3, c0, f"={rc.ref(f'ges_{gname}', p)}", fm, rc.wert(f"ges_{gname}"))
+            ws.write_formula(T0 + 4, c0, f"={rc.ref(f'ges_{gname}', p)}", fm, rc.wert(f"ges_{gname}"))
     # Kacheln 3 und 4: Balken
     for titel, (c0, c1), namen, praefix, icon in (("Altersgruppen", kachel_spalten[2], b.stats["alter"], "alt", "familie.png"),
                                                   ("Kundentyp", kachel_spalten[3], b.stats["typen"], "typ", "flipchart.png")):
         zentriert(ws, T0, c0, c1, titel, kopf)
         breite_icon = ICON_BREITE.get(icon, 26)
-        bild(ws, T0, X[c1 + 1] - breite_icon - 8, icon, breite_icon, dy=1, ersatz="gruppe.png")
+        bild(ws, T0, X[c1 + 1] - breite_icon - 8, icon, breite_icon, dy=6, ersatz="gruppe.png")
         a0, a1 = rc.zeile[f"{praefix}_{namen[0]}"], rc.zeile[f"{praefix}_{namen[-1]}"]
         bc = wb.add_chart({"type": "bar"})
         bc.add_series({"categories": ["Rechnung", a0, 4, a1, 4], "values": ["Rechnung", a0, spalte, a1, spalte], "fill": {"color": NAVY}, "gap": 60,
@@ -452,11 +521,11 @@ def _struktur(b, ws, p, S0):
         bc.set_y_axis({"reverse": True, "num_font": {"size": 9 if praefix == "alt" else 8}, "line": {"none": True}, "major_tick_mark": "none"})
         bc.set_x_axis({"visible": False, "min": 0, "max": 1, "major_gridlines": {"visible": False}})
         bc.set_chartarea({"fill": {"none": True}, "border": {"none": True}})
-        # Altersgruppen: kurze Beschriftung, die Balken nutzen die Breite (wie im bisherigen Bericht)
-        lage = {"x": 0.34, "width": 0.50} if praefix == "alt" else {"x": 0.50, "width": 0.38}
-        bc.set_plotarea({"layout": {**lage, "y": 0.06, "height": 0.88}, "fill": {"none": True}})
-        bc.set_size({"width": X[c1 + 1] - X[c0] - CARD_PAD * 2, "height": 156})
-        diagramm(ws, T0 + 1, X[c0] + CARD_PAD, bc, dy=2)
+        # Altersgruppen: Beschriftung, Balken und Prozente zusammen mittig in der Kachel
+        lage = {"x": 0.43, "width": 0.47} if praefix == "alt" else {"x": 0.50, "width": 0.38}
+        bc.set_plotarea({"layout": {**lage, "y": 0.08, "height": 0.84}, "fill": {"none": True}})
+        bc.set_size({"width": X[c1 + 1] - X[c0] - CARD_PAD * 2, "height": 150})
+        diagramm(ws, T0 + 1, X[c0] + CARD_PAD, bc, dy=8)
 
 
 # ---- Ranking / Top 3 -----------------------------------------------------------------------------
@@ -466,23 +535,26 @@ def _ranking(b, ws, p, r):
     flaeche(ws, r, 19, r + 11, 31, F(**weiss))
     kopf = F(**weiss, font_size=14, font_color="#404040", valign="vcenter", indent=1)
     if p == "K":
-        _runde_karte(ws, X[19], X[32], r, r + 11, "#FFFFFF", NAVY)
+        _runde_karte(ws, X[19], X[32], r, r + 11, "#FFFFFF", NAVY, bottom_row_px=23)  # letzte Zeile = letzte Zeile der unteren Karten (17 pt)
         ws.merge_range(r, 19, r + 1, 31, f"TOP 3 RANKING IN {kt.BANK_KURZ} - GESAMTSCORE", kopf)
-        kopf_tab = F(bg_color=NAVY, font_color="white", font_size=12, align="center", valign="vcenter")  # dunkel wie bisher
-        ws.merge_range(r + 3, 22, r + 3, 23, "Rang", kopf_tab)
-        ws.merge_range(r + 3, 24, r + 3, 27, "Kostenstelle", kopf_tab)
+        # Tabelle über die Breite und Höhe der Karte: Kopf dunkel wie bisher, je Platz zwei Zeilen, große Schrift
+        kopf_tab = F(bg_color=NAVY, font_color="white", font_size=14, align="center", valign="vcenter")
+        ws.merge_range(r + 3, 21, r + 4, 23, "Rang", kopf_tab)
+        ws.merge_range(r + 3, 24, r + 4, 29, "Kostenstelle", kopf_tab)
         for i in range(3):
-            rr = r + 4 + i
-            ws.merge_range(rr, 22, rr, 23, f"{i + 1}.", F(**weiss, font_size=12, align="center", valign="vcenter"))
-            fm = F(**weiss, font_size=12, align="center", valign="vcenter")
-            ws.merge_range(rr, 24, rr, 27, "", fm)
+            rr = r + 5 + i * 2
+            linie = dict(bottom=1, bottom_color="#D9D9D9") if i < 2 else {}
+            ws.merge_range(rr, 21, rr + 1, 23, f"{i + 1}.", F(**weiss, **linie, bold=True, font_size=18, align="center", valign="vcenter"))
+            fm = F(**weiss, **linie, font_size=18, align="center", valign="vcenter")
+            ws.merge_range(rr, 24, rr + 1, 29, "", fm)
             ws.write_formula(rr, 24, f'=IFERROR(INDEX({rc.kst_namen},MATCH(LARGE({rc.kst_rang},{i + 1}),{rc.kst_rang},0)),"")', fm, "")
         return
     rg = b.ctx["ranking"]
-    _runde_karte(ws, X[19], X[32], r, r + 11, "#FFFFFF", NAVY)
+    _runde_karte(ws, X[19], X[32], r, r + 11, "#FFFFFF", NAVY, bottom_row_px=23)
     ws.merge_range(r, 19, r + 1, 31, f"RANKING IN {kt.GRUPPE_KURZ} - GESAMTSCORE", kopf)
-    bild(ws, r, X[31 + 1] - 100, "karte.png", 74, dy=4)
-    bild(ws, r + 1, X[31 + 1] - 32, "podest.png", 24, dy=12)  # Siegertreppchen wie im bisherigen Bericht
+    # Karte wie im bisherigen Bericht bei rund zwei Dritteln der Kartenbreite, Siegertreppchen rechts darunter
+    bild(ws, r, X[19] + 356, "karte.png", 82, dy=4)
+    bild(ws, r + 1, X[19] + 452, "podest.png", 30, dy=14)
     for i, (nr, rest, delta) in enumerate([(rg["rang"], f"Platz von {rg['von']} ausgewerteten Banken", rg["delta"]),
                                            (rg["cluster_rang"], f"Platz von {rg['cluster_von']} gleichen Cluster-Banken", rg["cluster_delta"])]):
         rr = r + 3 + i * 3

@@ -2,13 +2,13 @@
 
 Der Bericht enthält zwei Makros:
   - `FilterZuruecksetzen` hängt an den Knöpfen „Filter zurücksetzen“ im Dashboard KST und in Trends KST und setzt auf dem
-    Blatt, auf dem der Knopf geklickt wurde, alle Kacheln der Filterleiste auf FALSCH (Name `FilterHaken`, gilt nur für dieses
+    Blatt, auf dem der Knopf geklickt wurde, alle Häkchen der Filterleiste auf FALSCH (Name `FilterHaken`, gilt nur für dieses
     Blatt) und die Felder Zeitraum von/bis auf leer (Name `FilterZeit`).
-  - `Workbook_SheetSelectionChange` (Modul ThisWorkbook) läuft, wenn eine Zelle gewählt wird. Ist es eine Kachel der
-    Filterleiste (Name `FilterKacheln`), schaltet es den Wahrheitswert in der ausgeblendeten Zustandszelle derselben Zeile um
-    (ZUSTAND Spalten weiter rechts); ist es die Überschrift einer Gruppe (Name `FilterKoepfe`), setzt es die Zustandszellen
-    der Gruppe auf FALSCH (Bereich steht in der Zelle ZUSTAND Spalten rechts der Überschrift). Danach wählt es die Randzelle
-    links in derselben Zeile (Name `FilterRand`), damit ein zweiter Klick auf dieselbe Kachel wieder auslöst.
+  - `Workbook_SheetSelectionChange` (Modul ThisWorkbook) läuft, wenn eine Zelle gewählt wird. Ist es der Text einer Kachel
+    (Name `FilterKacheln`), schaltet es das Häkchen links daneben um (die Häkchen selbst gehen auch ohne Makro); ist es die
+    Überschrift einer Gruppe (Name `FilterKoepfe`), setzt es die Häkchen in den Zeilen der Gruppe auf FALSCH (Zeilen stehen
+    in der Zelle ZUSTAND Spalten rechts der Überschrift, z. B. "20:23"). Danach wählt es die Randzelle links in derselben
+    Zeile (Name `FilterRand`), damit ein zweiter Klick auf dieselbe Kachel wieder auslöst.
 Sonst ändern die Makros nichts. Sie greifen auf keine Dateien, kein Netz und keine anderen Blätter zu.
 
 Aufbau nach den offenen Microsoft-Spezifikationen MS-CFB (Verbunddatei) und MS-OVBA (VBA-Projekt). Das Projekt enthält
@@ -58,9 +58,9 @@ from .excel_filter import ZEIT_KLICK, ZUSTAND
 ARBEITSMAPPE_CODE = (
     "Option Explicit\r\n"
     "\r\n"
-    "' Kacheln der Filterleiste wie Datenschnitte: Klick schaltet die Kachel um, Klick auf die Ueberschrift hebt die Gruppe auf\r\n"
-    "' (beim Zeitraum: beide Felder leeren).\r\n"
-    "' Zustandszelle ueber Sh.Cells statt Offset: Offset von einer verbundenen Zelle zaehlt ab dem Ende des Verbunds.\r\n"
+    "' Kacheln der Filterleiste: Klick auf den Text schaltet das Haekchen links daneben um, Klick auf die Ueberschrift hebt\r\n"
+    "' die Gruppe auf (beim Zeitraum: beide Felder leeren).\r\n"
+    "' Haekchen ueber Sh.Cells statt Offset: Offset von einer verbundenen Zelle zaehlt ab dem Ende des Verbunds.\r\n"
     "Private Sub Workbook_SheetSelectionChange(ByVal Sh As Object, ByVal Target As Range)\r\n"
     "    Dim z As Range\r\n"
     "    Dim s As Range\r\n"
@@ -72,7 +72,7 @@ ARBEITSMAPPE_CODE = (
     "    On Error GoTo Ende\r\n"
     "    If Treffer(Sh, \"FilterKacheln\", z) Then\r\n"
     "        Application.EnableEvents = False\r\n"
-    f"        Set s = Sh.Cells(z.Row, z.Column + {ZUSTAND})\r\n"
+    "        Set s = Sh.Cells(z.Row, z.Column - 1)\r\n"
     "        s.Value = Not (s.Value = True)\r\n"
     "        Zurueck Sh, z\r\n"
     "    ElseIf Treffer(Sh, \"FilterKoepfe\", z) Then\r\n"
@@ -83,7 +83,9 @@ ARBEITSMAPPE_CODE = (
     "                t.MergeArea.ClearContents\r\n"
     "            Next t\r\n"
     "        Else\r\n"
-    "            Sh.Range(a).Value = False\r\n"
+    "            For Each t In Sh.Range(\"FilterHaken\").Areas\r\n"
+    "                If Not Application.Intersect(t, Sh.Range(a)) Is Nothing Then t.Value = False\r\n"
+    "            Next t\r\n"
     "        End If\r\n"
     "        Zurueck Sh, z\r\n"
     "    End If\r\n"

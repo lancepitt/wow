@@ -1,4 +1,4 @@
-Vorlage Version 10 vom 02.12.2026 (Stand der Pipeline 02_After Sales).
+Vorlage Version 11 vom 03.12.2026 (Stand der Pipeline 02_After Sales).
 Bei jeder Änderung an qc/ in der Vorlage: Version erhöhen und hier eine Zeile ergänzen, was sich geändert hat.
 Version 1: Share-fähig (relative Pfade, Zugang im Benutzerprofil, umfragen.csv, Sperrdatei LAEUFT_GERADE.txt).
 Version 2: Empfängerliste aus RAITEC (qc/empfaenger.py, config/empfaenger_rollen.csv, vornamen_*.txt, anreden_korrektur.csv),
@@ -26,3 +26,9 @@ Version 10: Filterleiste im Dashboard KST und in Trends KST im Design der bisher
            qc/vba.py, Makros müssen aktiviert sein); Zeitraum von/bis bleibt (Feld im Kachel-Design, Überschrift leert es);
            Achse der Befragten im Dashboard KST zweistufig (Monat, Jahr); Geschlechter-Ring groß mit Verlauf, Paar im Ring;
            Schriftgrößen und Fettdruck wie bisher; Symbole in den Karten etwas tiefer; familie.png neu gezeichnet.
+Version 11: Filterleiste mit Häkchen im Kachel-Design: je Wert eine Kachel mit Häkchen vorne (angehakt dunkel, sonst grau,
+           kein Häkchen in einer Gruppe = alle); die Häkchen gehen auch ohne Makros. Mit Makros (qc/vba.py) schaltet auch ein Klick
+           auf den Text der Kachel um, die Überschrift hebt die Gruppe auf, "Filter zurücksetzen" wie bisher. Dashboard: dickere
+           Balken (Gesamtscore am dicksten), Min/Max und Drittel unter den Balken an den Enden, Tacho mit weißer Linie bei 0, "0"
+           darüber, -100 und 100 links und rechts, Zahlen tiefer; Struktur der Befragten tiefer gesetzt, Altersgruppen mittig;
+           Filter als Karten mit runden Ecken; Karte im Ranking weiter links; runde Ecken rechts ohne Rand in Excel für Mac.

@@ -306,10 +306,15 @@ class Rechnung:
     def tacho_zellen(self, ref_nps, wert_nps):
         zeile, spalte = self.monat_ende + 4, 6 + self._tacho_nr
         self._tacho_nr += 1
+        # Vier Teile im sichtbaren Halbkreis, damit bei 0 immer eine Trennlinie sitzt (wie im bisherigen Bericht):
+        # -100 bis min(Wert, 0) blau, bis 0 grau, 0 bis max(Wert, 0) blau, Rest bis 100 grau; dahinter der unsichtbare Halbkreis
         anteil = (wert_nps + 100) / 200
-        self.ws.write_formula(zeile, spalte, f"=({ref_nps}+100)/200", None, anteil)
-        self.ws.write_formula(zeile + 1, spalte, f"=1-{xl_rowcol_to_cell(zeile, spalte)}", None, 1 - anteil)
-        self.ws.write_number(zeile + 2, spalte, 1)
+        a = f"(({ref_nps}+100)/200)"
+        teile = [(f"=MIN({a},0.5)", min(anteil, 0.5)), (f"=0.5-MIN({a},0.5)", 0.5 - min(anteil, 0.5)),
+                 (f"=MAX({a},0.5)-0.5", max(anteil, 0.5) - 0.5), (f"=1-MAX({a},0.5)", 1 - max(anteil, 0.5))]
+        for i, (formel, wert) in enumerate(teile):
+            self.ws.write_formula(zeile + i, spalte, formel, None, wert)
+        self.ws.write_number(zeile + 4, spalte, 1)
         return zeile, spalte
 
 

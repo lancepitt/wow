@@ -11,9 +11,10 @@ Datenschnitte (Slicer) kann xlsxwriter nicht schreiben. Stattdessen:
       Satz T (Reiter Trends KST): Zeitraum und KST.
     Zeitraum "von ... bis ..." als zwei Auswahllisten (Kontaktmonat, z. B. "Aug 2025"); leer = offen. Freier als Jahr- und
     Monat-Datenschnitte (z. B. Nov 2025 bis Feb 2026 in einem Schritt). Klick auf die Überschrift leert beide Felder.
-    Je Wert eine Kachel wie bei Datenschnitten: ein Klick schaltet sie ein oder aus (Makro in qc/vba.py, das bei der Auswahl
-    einer Kachel den Wahrheitswert in einer ausgeblendeten Zelle daneben umschaltet). Keine Kachel gewählt = alle Werte, dann
-    sind alle Kacheln dunkel; sonst nur die gewählten. Ein Klick auf die Überschrift einer Gruppe hebt deren Auswahl auf.
+    Je Wert eine Kachel im Design der Datenschnitte mit einem Häkchen (Excel 365) vorne: Klick auf das Häkchen wählt den
+    Wert oder wählt ihn ab, auch ohne Makros. Gewählte Kacheln sind dunkel, die übrigen grau; kein Häkchen in einer Gruppe =
+    alle Werte. Mit Makros (qc/vba.py) schaltet auch ein Klick auf den Text der Kachel das Häkchen um, und ein Klick auf die
+    Überschrift einer Gruppe hebt deren Auswahl auf.
   - Knopf "Filter zurücksetzen" je Leiste: startet das Makro aus qc/vba.py, das die Zellen der blattbezogenen Namen
     FilterHaken (alle Kacheln) und FilterZeit (von/bis) leert.
   - Spalten im Würfel: F1 = 1, wenn die Zeile zur ganzen Auswahl K passt (Werte des Dashboard KST und der Trends);
@@ -21,6 +22,7 @@ Datenschnitte (Slicer) kann xlsxwriter nicht schreiben. Stattdessen:
     F3 = Auswahl T (Trends KST).
 """
 from collections import defaultdict
+from io import BytesIO
 from datetime import date
 
 from xlsxwriter.utility import xl_col_to_name, xl_rowcol_to_cell
@@ -33,13 +35,18 @@ CODES = (4, 3, 2, 1)
 NPS_FELDER = ("BankWeiterempfehlung", "BeratungWeiterempfehlung")
 EXCEL_NULL = date(1899, 12, 30)
 
-# Filterleiste: Spalten rechts neben dem Dashboard (Pixel): Rand | 6 x (Kachel, Lücke) | Rand, dahinter ausgeblendet die
-# Zustandszellen (je Kachel in derselben Zeile, ZUSTAND Spalten weiter rechts als die Kachel)
-EINHEIT, LUECKE, EINHEITEN = 56, 6, 6
-LEISTE_BREITEN = [16] + [EINHEIT, LUECKE] * EINHEITEN + [10]
+# Filterleiste: Spalten rechts neben dem Dashboard (Pixel): Rand | 6 x (Häkchen, Text, Lücke) | Rand, dahinter ausgeblendet
+# je Gruppe die Zeilen für den Klick auf die Überschrift (ZUSTAND Spalten weiter rechts als die Überschrift)
+HAKEN, EINHEIT, LUECKE, EINHEITEN = 20, 56, 6, 6  # eine Einheit = Häkchen-Spalte + Textspalte = EINHEIT px
+# Rand außen, Innenrand der Karte, Einheiten mit Lücken, Innenrand rechts, Rand außen
+LEISTE_BREITEN = [10, 12] + [HAKEN, EINHEIT - HAKEN, LUECKE] * EINHEITEN + [6, 10]
 ZUSTAND = len(LEISTE_BREITEN)
 LEISTE_GRAU, LEISTE_KARTE, LEISTE_TEXT = "#E7EAEE", "#F7F7F7", "#0B2A45"
-KACHEL_AN, KACHEL_AUS, KACHEL_RAND = "#1F2733", "#FFFFFF", "#BFBFBF"  # wie die Datenschnitte im bisherigen Bericht
+KARTE_RAND, KARTE_RADIUS = "#C9CDD3", 8  # Felder als Karten mit runden Ecken (wie die Datenschnitt-Felder)
+KACHEL_AN, KACHEL_AUS, KACHEL_RAND = "#1F2733", "#DCDFE4", "#BFBFBF"  # wie die Datenschnitte im bisherigen Bericht
+EINGABE = "#FFFFFF"  # Felder von und bis
+TIPP_KACHEL = "Klick: Häkchen setzen oder entfernen"
+TIPP_KOPF = "Klick: Auswahl dieser Gruppe aufheben"
 NAVY = "#21527A"
 # Kacheln je Zeile und Breite in Einheiten, wie im bisherigen Bericht
 RASTER = {"geschlecht": 2, "alter": 2, "typ": 3, "kst": 1}
@@ -309,10 +316,12 @@ class Wuerfel:
     def filterleiste(self, ws, F, c0, r0, n_ref, mind_ref, vorwahl=(), satz="K"):
         """Zeichnet die Kachel-Leiste des Satzes ab Spalte c0 auf `ws` und verbindet sie mit der Hilfstabelle.
 
-        Optik wie die Datenschnitte im bisherigen Bericht: Gruppen in hellen Feldern, je Wert eine Kachel (gewählt dunkel).
+        Optik wie die Datenschnitte im bisherigen Bericht: Gruppen in hellen Feldern, je Wert eine Kachel mit Häkchen vorne
+        (angehakt dunkel, sonst grau).
         Zeilen des Blatts mit kleiner oder ausgeblendeter Höhe werden übersprungen.
         `vorwahl`: {(Dimension, Wert)}, die beim Öffnen schon gewählt sind (Standard: keine = alle).
-        Legt die blattbezogenen Namen FilterHaken (Zustandszellen), FilterKacheln, FilterKoepfe, FilterRand und FilterZeit an
+        Legt die blattbezogenen Namen FilterHaken (Häkchen), FilterKacheln (Text der Kacheln), FilterKoepfe, FilterRand und
+        FilterZeit an
         und setzt den Knopf „Filter zurücksetzen“ (Makro).
         """
         from .vba import MAKRO
@@ -328,7 +337,7 @@ class Wuerfel:
         ws.set_column(c0 + ZUSTAND, c0 + 2 * ZUSTAND, 4, None, {"hidden": True})
         hoehe = lambda r: ws.row_sizes.get(r, [ws.default_row_height, False])
         frei = (r for r in range(r0, 10000) if hoehe(r)[0] >= 13 and not hoehe(r)[1])
-        einheit = lambda u: c0 + 1 + 2 * u  # Spalte der Einheit u (0..5)
+        einheit = lambda u: c0 + 2 + 3 * u  # erste Spalte (Häkchen) der Einheit u (0..5); Text eine Spalte rechts davon
         letzte = c0 + len(LEISTE_BREITEN) - 2  # letzte Spalte innerhalb der Felder
         grau = dict(bg_color=LEISTE_GRAU)
         karte = dict(bg_color=LEISTE_KARTE)
@@ -340,7 +349,7 @@ class Wuerfel:
                                          "height": 22, "x_offset": 0, "y_offset": -2,
                                          "description": "Hebt die ganze Auswahl dieser Filterleiste auf"})
         r = next(frei)
-        for hinweis in ("Kachel anklicken = wählen oder abwählen, nichts gewählt = alle",
+        for hinweis in ("Häkchen setzen = wählen, kein Häkchen in einer Gruppe = alle",
                         "Klick auf die Überschrift = Auswahl der Gruppe aufheben"):
             ws.write(r, c0 + 1, hinweis, F(**grau, font_size=8, italic=True, font_color="#555555", valign="vcenter"))
             r = next(frei)
@@ -353,35 +362,65 @@ class Wuerfel:
             """Zeile(n) für eine Kachelreihe: eine Blattzeile unter 15 pt wird mit der folgenden zusammengelegt,
             damit die Kachel nicht flacher als eine Datenschnitt-Schaltfläche wird."""
             r = next(frei)
+            while hoehe(r)[0] > 21:  # hohe Blattzeilen (z. B. Min/Max-Zeile der Karten) bleiben frei, sonst wird die Kachel zu hoch
+                r = next(frei)
             if hoehe(r)[0] < 15 and hoehe(r + 1)[0] >= 13 and not hoehe(r + 1)[1]:
                 return r, next(frei)
             return r, r
 
+        from .excel_dashboard import _card_corner
+        x_spalte = [sum(LEISTE_BREITEN[:i]) for i in range(len(LEISTE_BREITEN) + 1)]
+
+        def ecke(row, x, dy, art):
+            i = max(j for j in range(len(LEISTE_BREITEN)) if x_spalte[j] <= x)
+            ws.insert_image(row, c0 + i, f"filter_{art}.png", {
+                "image_data": BytesIO(_card_corner(LEISTE_KARTE, LEISTE_GRAU, art, KARTE_RAND, 1, KARTE_RADIUS)),
+                "x_offset": x - x_spalte[i], "y_offset": dy, "object_position": 2})
+
         def feld(zeilen):
-            """Hellgrauer Hintergrund mit Rahmen über die Zeilen eines Felds (wie die Datenschnitt-Felder)."""
-            for rr in range(zeilen[0], zeilen[-1] + 1):
+            """Karte (hell, schmaler Rand, runde Ecken) über die Zeilen eines Felds, wie die Datenschnitt-Felder."""
+            z0, z1 = zeilen[0], zeilen[-1]
+            for rr in range(z0, z1 + 1):
                 for c in range(c0 + 1, letzte + 1):
                     if (rr, c) in belegt:
                         continue
-                    ws.write_blank(rr, c, None, F(**karte))
+                    rand = {}
+                    if c == c0 + 1:
+                        rand.update(left=1, left_color=KARTE_RAND)
+                    if c == letzte:
+                        rand.update(right=1, right_color=KARTE_RAND)
+                    if rr == z0:
+                        rand.update(top=1, top_color=KARTE_RAND)
+                    if rr == z1:
+                        rand.update(bottom=1, bottom_color=KARTE_RAND)
+                    ws.write_blank(rr, c, None, F(**karte, **rand))
+            unten = round(hoehe(z1)[0] * 4 / 3) - KARTE_RADIUS
+            links, rechts = x_spalte[1], x_spalte[letzte - c0 + 1] - KARTE_RADIUS
+            for art, row, x, dy in (("TL", z0, links, 0), ("TR", z0, rechts, 0), ("BL", z1, links, unten), ("BR", z1, rechts, unten)):
+                ecke(row, x, dy, art)
 
         def kopf(r, titel, rechts=None, rechts_cache="", klick=None):
-            belegt.update((r, c) for c in range(c0 + 1, letzte + 1))
-            ws.merge_range(r, c0 + 1, r, einheit(2) + 1, "", F(**karte, font_size=11, font_color="#595959", valign="vcenter",
-                                                                bottom=1, bottom_color="#A6A6A6"))
-            ws.write(r, c0 + 1, titel, F(**karte, font_size=11, font_color="#595959", valign="vcenter",
-                                         bottom=1, bottom_color="#A6A6A6"))
+            ende = einheit(EINHEITEN - 1) + 1
+            belegt.update((r, c) for c in range(einheit(0), ende + 1))
+            ws.merge_range(r, einheit(0), r, einheit(2) + 2, "", F(**karte, font_size=11, font_color="#595959", valign="vcenter",
+                                                                   bottom=1, bottom_color="#A6A6A6"))
+            kf = F(**karte, font_size=11, font_color="#595959", valign="vcenter", bottom=1, bottom_color="#A6A6A6")
+            if klick:  # als Link auf die eigene Zelle: Excel zeigt die Hand wie bei einer Schaltfläche
+                ws.write_url(r, einheit(0), f"internal:{q}!{A(r, einheit(0))}", kf, titel,
+                             TIPP_KOPF if not klick.startswith(ZEIT_KLICK) else "Klick: Zeitraum leeren")
+            else:
+                ws.write(r, einheit(0), titel, kf)
             fm = F(**karte, font_size=9, font_color="#7F7F7F", align="right", valign="vcenter", bottom=1, bottom_color="#A6A6A6")
-            ws.merge_range(r, einheit(3), r, letzte, "", fm)
+            ws.merge_range(r, einheit(3), r, ende, "", fm)
             if rechts:
                 ws.write_formula(r, einheit(3), rechts, fm, rechts_cache)
             if klick:  # Klick auf die Überschrift hebt die Gruppe auf: Bereich der Zustandszellen steht ausgeblendet daneben
-                ws.write_string(r, c0 + 1 + ZUSTAND, klick)
-                koepfe.append(A(r, c0 + 1))
+                ws.write_string(r, einheit(0) + ZUSTAND, klick)
+                koepfe.append(A(r, einheit(0)))
 
         an_fmt = self.wb.add_format({"bg_color": KACHEL_AN, "font_color": "#FFFFFF"})
         for panel in PANELE[satz]:
-            zeilen = []
+            zeilen = [next(frei)]  # Innenrand oben
             if panel == PANELE[satz][0]:
                 # Zeitraum: zwei Auswahllisten "von" und "bis" im Kachel-Design (weiß wie eine Kachel, schmaler Rahmen)
                 z = S["z"]
@@ -391,13 +430,14 @@ class Wuerfel:
                 r = next(frei)
                 zeilen.append(r)
                 # Zahlenformat Text: sonst macht Excel aus "Nov 2025" ein Datum und der Monat wird nicht erkannt
-                eingabe = F(bg_color=KACHEL_AUS, font_size=10, font_color="#1F2733", valign="vcenter", align="center",
+                eingabe = F(bg_color=EINGABE, font_size=10, font_color="#1F2733", valign="vcenter", align="center",
                             border=1, border_color=KACHEL_RAND, num_format="@")
                 vor = {d: w for d, w in vorwahl if d in ("von", "bis")}
                 for name, u, zeile in (("von", 0, "von_zeile"), ("bis", 3, "bis_zeile")):
-                    ws.write(r, einheit(u), name, F(**karte, font_size=9, font_color=LEISTE_TEXT, valign="vcenter", align="right"))
-                    ws.merge_range(r, einheit(u + 1), r, einheit(u + 2), "", eingabe)
-                    belegt.update((r, c) for c in range(einheit(u), einheit(u + 2) + 1))
+                    ws.merge_range(r, einheit(u), r, einheit(u) + 1, name,
+                                   F(**karte, font_size=9, font_color=LEISTE_TEXT, valign="bottom", align="right"))
+                    ws.merge_range(r, einheit(u + 1), r, einheit(u + 2) + 1, "", eingabe)
+                    belegt.update((r, c) for c in (einheit(u), einheit(u) + 1, *range(einheit(u + 1), einheit(u + 2) + 2)))
                     if name in vor:
                         ws.write_string(r, einheit(u + 1), vor[name], eingabe)
                     ws.data_validation(r, einheit(u + 1), r, einheit(u + 1), {
@@ -427,28 +467,33 @@ class Wuerfel:
                         zeilen += [r, r_unten]
                         kz.append(r)
                     positionen.append((r, r_unten, einheit((i % je_zeile) * breite), w))
-                bereich = (f"{xl_rowcol_to_cell(kz[1], einheit(0) + ZUSTAND)}:"
-                           f"{xl_rowcol_to_cell(kz[-1], einheit(EINHEITEN - breite) + ZUSTAND)}")
-                bereich_abs = (f"{A(kz[1], einheit(0) + ZUSTAND)}:{A(kz[-1], einheit(EINHEITEN - breite) + ZUSTAND)}")
-                kopf(kz[0], titel, f'=IF(COUNTIF({bereich_abs},TRUE)=0,"","✕ Auswahl aufheben ")', "", klick=bereich)
+                # Häkchen und Texte der Gruppe (COUNTIF zählt nur die Wahrheitswerte); Klick auf die Überschrift: Zeilen der Gruppe
+                bereich_abs = f"{A(kz[1], einheit(0))}:{A(positionen[-1][1], einheit(EINHEITEN - 1) + 1)}"
+                kopf(kz[0], titel, f'=IF(COUNTIF({bereich_abs},TRUE)=0,"alle ","✕ Auswahl aufheben ")', "alle ",
+                     klick=f"{kz[1] + 1}:{positionen[-1][1] + 1}")
                 for (rr, rr_unten, c, w) in positionen:
-                    c_end = c + 2 * breite - 2
+                    t, c_end = c + 1, c + 3 * breite - 2  # Text ab der Spalte nach dem Häkchen bis zum Ende der letzten Einheit
                     an = (k, w) in vorwahl
                     # Rand unten in der Feldfarbe = Lücke zur Kachelreihe darunter; Spalten LUECKE = Lücke daneben
-                    fm = F(bg_color=KACHEL_AUS, font_color="#595959", font_size=10, valign="vcenter", indent=1,
+                    fm = F(bg_color=KACHEL_AUS, font_color="#333333", font_size=10, valign="vcenter",
                            bottom=1, bottom_color=LEISTE_KARTE)
+                    # eigenes Format: insert_checkbox setzt darin die Häkchen-Eigenschaft
+                    hf = self.wb.add_format({"font_name": "Arial", "bg_color": KACHEL_AUS, "font_color": "#333333",
+                                             "align": "center", "valign": "vcenter", "bottom": 1, "bottom_color": LEISTE_KARTE})
                     belegt.update((z, cc) for z in range(rr, rr_unten + 1) for cc in range(c, c_end + 1))
-                    if c_end > c or rr_unten > rr:
-                        ws.merge_range(rr, c, rr_unten, c_end, w, fm)
-                    else:
-                        ws.write_string(rr, c, w, fm)
-                    als_text.append(xl_rowcol_to_cell(rr, c))
-                    zustand = A(rr, c + ZUSTAND)
-                    ws.write_boolean(rr, c + ZUSTAND, an)
+                    if rr_unten > rr:
+                        ws.merge_range(rr, c, rr_unten, c, "", hf)
+                    ws.insert_checkbox(rr, c, an, hf)
+                    if c_end > t or rr_unten > rr:
+                        ws.merge_range(rr, t, rr_unten, c_end, "", fm)
+                    # Text als Link auf die eigene Zelle: Excel zeigt die Hand; mit Makros schaltet der Klick das Häkchen um
+                    ws.write_url(rr, t, f"internal:{q}!{A(rr, t)}", fm, w, TIPP_KACHEL)
+                    als_text.append(xl_rowcol_to_cell(rr, t))
+                    zustand = A(rr, c)
                     ws.conditional_format(rr, c, rr_unten, c_end, {
-                        "type": "formula", "criteria": f"=OR({zustand}=TRUE,COUNTIF({bereich_abs},TRUE)=0)", "format": an_fmt})
+                        "type": "formula", "criteria": f"={zustand}=TRUE", "format": an_fmt})
                     haken.append(zustand)
-                    kacheln.append(A(rr, c) if (c_end, rr_unten) == (c, rr) else f"{A(rr, c)}:{A(rr_unten, c_end)}")
+                    kacheln.append(A(rr, t) if (c_end, rr_unten) == (t, rr) else f"{A(rr, t)}:{A(rr_unten, c_end)}")
                     hz = h["zeilen"][werte.index(w)]
                     self.ws.write_formula(hz, S["c0"] + 1, f"={q}!{zustand}", None, an)
                 zeilen.append(next(frei))  # Abstand unter der Gruppe
