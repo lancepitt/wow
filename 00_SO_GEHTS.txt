@@ -2,9 +2,12 @@ Stand 03.12.2026: Filter im Dashboard KST kompakt, Kartentitel fett (Vorlage Ver
 
 Voraussetzung: Die Übergabe vom 03.12.2026 "Abstände" (Vorlage Version 12) ist eingespielt. Ist sie es noch nicht, zuerst die
 Übergaben "Häkchen" (Version 11, im Repository Commit 9ede607) und "Abstände" (Version 12, Commit 68f4d54) einspielen, dann diese.
-Diese Übergabe ersetzt nur zwei Dateien: qc\excel_dashboard.py und qc\excel_filter.py. Alles andere bleibt, wie es ist.
-Ist die erste Fassung dieser Übergabe (Commit 9d6fc6b) schon eingespielt: einfach beide Dateien erneut ersetzen (Schritt 3),
-die Sicherung aus Schritt 2 nicht überschreiben.
+Diese Übergabe ersetzt nur zwei Dateien: qc\excel_dashboard.py und qc\excel_filter.py. Neu dazu kommt das Notebook
+Bericht_testen.ipynb. Alles andere bleibt, wie es ist.
+Ist eine frühere Fassung dieser Übergabe (Commit 9d6fc6b oder 5081fde) schon eingespielt: einfach beide Dateien und
+VORLAGE_VERSION.txt erneut ersetzen und das Notebook dazulegen (Schritt 3), die Sicherung aus Schritt 2 nicht überschreiben.
+Die Fassung 5081fde zeigt bei neueren xlsxwriter-Versionen (ab 3.3) große Lücken zwischen den Überschriften im Filter
+(Geschlecht, KST ...) und ihren Kacheln; diese Fassung behebt das und läuft mit jeder xlsxwriter-Version gleich.
 
 Was neu ist:
 - Filter rechts im Dashboard KST: Geschlecht, Altersgruppe, Kundentyp und KST stehen zusammen in einem Feld, ohne Leerzeilen
@@ -13,6 +16,10 @@ Was neu ist:
   linksbündig mit gleichem Abstand zum Rand und senkrecht mittig in der Kachel.
 - Karten Bank, Beratung, Servicequalität, Beratungsqualität: Titel fett; "Top Box ..." etwas tiefer, näher am Balken (auch beim
   Gesamtscore); bei Bank und Beratung stehen Min/Max und 1./3. Drittel unter dem Balken etwas tiefer.
+- Neu: Notebook Bericht_testen.ipynb im Ordner 04_Pipeline. Es erzeugt den Bericht einer einzelnen Bank aus den Daten des
+  letzten Monatslaufs, in wenigen Sekunden: ohne Export, ohne Tibco, ohne Anonymisierung, ohne Mails, ohne Ablage. Der
+  Testbericht landet in 04_Pipeline\output\_Test\<Datum_Uhrzeit>\ (Dateiname beginnt mit TEST_), die Monatsberichte bleiben
+  unberührt. Nach einer Änderung in qc\ reicht es, Schritt 2 im Notebook erneut auszuführen (kein Kernel-Neustart nötig).
 - Zahlen sind unverändert: alle 29 Testberichte mit Version 12 durchgerechnet und verglichen; geändert sind nur Hilfszellen für
   die Lage der Beschriftungen im Rechenblatt.
 
@@ -23,15 +30,21 @@ Ablauf (von Hand):
    _Vorlage_Studie\04_Pipeline\qc\ und _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt.
 3. Ersetzen: excel_dashboard.py und excel_filter.py nach 04_Pipeline\qc\ und nach _Vorlage_Studie\04_Pipeline\qc\;
    VORLAGE_VERSION.txt nach _Vorlage_Studie\04_Pipeline\ (Kontrolle: erste Zeile "Vorlage Version 13").
+   Bericht_testen.ipynb nach 04_Pipeline\ und nach _Vorlage_Studie\04_Pipeline\ (neben QuickChecks_Pipeline.ipynb).
    Nichts sonst in qc\ anfassen (vor allem nicht ablage.py, manifest.py, berichte.py, regeln.py, daten.py).
 4. Sind für den Monat schon Entwürfe in Outlook: im Ordner Entwürfe löschen (Betreff "Auswertung BLZ … Kundenbefragung Quick
    Checks Beratungsqualität …" mit dem Monat) und im Explorer 04_Pipeline\output\<Monat>\Versand\outlook_angelegt.txt umbenennen
    in outlook_angelegt_alt_2026-12-03_filter_kompakt.txt (sonst legt Schritt 8c keine neuen Entwürfe an).
-5. QuickChecks_Pipeline.ipynb öffnen, OUTLOOK_ENTWUERFE = True lassen und von oben ausführen. Schritt 10 überspringen.
+5. Zuerst kurz testen: Bericht_testen.ipynb öffnen, BLZ eintragen (z. B. 34010), alle Zellen ausführen. Der Bericht öffnet
+   sich in Excel; dort wie in Schritt 6 prüfen. Für 34000 mit Teilberichten TEILBERICHTE = True setzen.
+   Passt alles: QuickChecks_Pipeline.ipynb öffnen, OUTLOOK_ENTWUERFE = True lassen und von oben ausführen. Schritt 10
+   überspringen.
 6. Kurz prüfen: einen Bericht öffnen (Makros aktivieren). Dashboard KST: Filter rechts kompakt, KST etwa auf Höhe der Ranking-
-   Karte, Kacheln überlappen nicht, Häkchen und Text mittig in der Kachel (auch bei KST). Häkchen bei einer Altersgruppe setzen: "Auswahl: n Befragte" ändert sich; Klick auf die
+   Karte, Kacheln direkt unter ihrer Überschrift (keine Lücken), Kacheln überlappen nicht, Häkchen und Text mittig in der
+   Kachel (auch bei KST). Häkchen bei einer Altersgruppe setzen: "Auswahl: n Befragte" ändert sich; Klick auf die
    Überschrift "Altersgruppe" nimmt es wieder heraus. Teilbericht HYPO Bankstellen: 355 und 360 angehakt. Karten: Titel fett,
    bei Bank und Beratung Min/Max und Drittel sauber unter dem Balken.
    Dann wie bisher Schritt 11: SMART BI, 34000 von Hand, Entwürfe stichprobenartig prüfen und senden.
 
 Zurück (falls nötig): die Dateien aus 02_After Sales\99_Archiv\2026-12-03_vor_Filter_kompakt\ wieder an ihre Stelle kopieren.
+Bericht_testen.ipynb kann dabei bleiben (es ändert nichts am Monatslauf).

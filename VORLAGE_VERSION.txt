@@ -40,3 +40,6 @@ Version 13: Filter im Dashboard KST kompakt (qc/excel_filter.py): Geschlecht, Al
            linksbündig und senkrecht mittig. Karten (qc/excel_dashboard.py): Titel
            Bank, Beratung, Servicequalität, Beratungsqualität fett; "Top Box ..." näher am Balken; bei Bank und Beratung
            Min/Max und Drittel etwas tiefer.
+           Korrektur am selben Tag: Filter läuft mit jeder xlsxwriter-Version gleich (ab 3.3 rechnet xlsxwriter Zeilenhöhen
+           in Pixel; vorher entstanden dort große Lücken zwischen Überschrift und Kacheln).
+           Neu: Notebook Bericht_testen.ipynb (Bericht einer Bank aus den vorhandenen Daten testen, Ausgabe output/_Test/).

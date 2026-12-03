@@ -335,7 +335,13 @@ class Wuerfel:
         for i, w in enumerate(LEISTE_BREITEN):
             ws.set_column_pixels(c0 + i, c0 + i, w, F(bg_color=LEISTE_GRAU))
         ws.set_column(c0 + ZUSTAND, c0 + 2 * ZUSTAND, 4, None, {"hidden": True})
-        hoehe = lambda r: ws.row_sizes.get(r, [ws.default_row_height, False])
+        # Zeilenhöhe in Punkt und ausgeblendet ja/nein. Ab xlsxwriter 3.3 stehen in row_sizes Pixel statt Punkt (erkennbar an
+        # row_info): umrechnen, sonst gelten 17-pt-Zeilen (23 px) als zu hoch und der Filter lässt sie leer
+        px = 0.75 if hasattr(ws, "row_info") else 1
+
+        def hoehe(r):
+            h, versteckt = ws.row_sizes.get(r, [ws.default_row_height, False])
+            return h * px, versteckt
         zeiger = [r0]  # nächste noch nicht vergebene Blattzeile
 
         def naechste():
@@ -501,11 +507,13 @@ class Wuerfel:
                     # eigenes Format: insert_checkbox setzt darin die Häkchen-Eigenschaft
                     # Excel (Mac) zeichnet das Häkchen immer oben in der Zelle (Ausrichtung wirkt nicht): Schrift 12 macht das
                     # Kästchen so groß, dass es die Kachel fast ausfüllt. Damit Excel Standardzeilen dafür nicht auf 16 pt erhöht
-                    # (das Dashboard links liegt in denselben Zeilen), bekommen sie eine feste Höhe von 15 pt (15.01: sonst
-                    # schreibt xlsxwriter keine feste Höhe)
+                    # (das Dashboard links liegt in denselben Zeilen), bekommen sie eine feste Höhe von 15 pt. Die Standardhöhe
+                    # + 0.01 erzwingt, dass xlsxwriter die feste Höhe schreibt; bis 3.2 in Punkt (set_row), ab 3.3 in Pixel
+                    # (set_row_pixels, 20.01 px), sonst würde aus 15 pt eine 20-pt-Zeile
                     for z in range(rr, rr_unten + 1):
                         if z not in ws.row_sizes:
-                            ws.set_row(z, ws.default_row_height + 0.01)
+                            fest = ws.set_row_pixels if px != 1 else ws.set_row
+                            fest(z, ws.default_row_height + 0.01)
                     hf = self.wb.add_format({"font_name": "Arial", "font_size": 12, "bg_color": KACHEL_AUS, "font_color": "#333333",
                                              "align": "center", "valign": "vcenter", "bottom": 1, "bottom_color": LEISTE_KARTE})
                     belegt.update((z, cc) for z in range(rr, rr_unten + 1) for cc in range(c, c_end + 1))
