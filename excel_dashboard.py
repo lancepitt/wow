@@ -219,7 +219,7 @@ def _kopf(b, ws, p, r, untertitel, dritte=None, kst_formel=False, satz="K"):
 
 
 # ---- Diagramme -----------------------------------------------------------------------------------
-def _kpi_diagramm(b, p, feld, breite, gross=False):
+def _kpi_diagramm(b, p, feld, breite, gross=False, tiefer=0):
     """Balken 0-100 % mit Vergleichsmarke (Dreieck mit Text) und gestrichelten Linien für Min und Max."""
     wb, rc = b.wb, b.rc
     ws, kst = rc.ws, p == "K"
@@ -287,13 +287,14 @@ def _kpi_diagramm(b, p, feld, breite, gross=False):
         def kst_txt(art):
             ref = rc.kst_stat(feld, art)
             return f'="{"Min" if art == "min" else "Max"} KST: "&IF({ref}="","-",TEXT({ref},"0%"))'
-        texte = [(-versatz, oben + dick + 13, "right", kst_txt("min")), (1 + versatz, oben + dick + 13, "left", kst_txt("max"))]
+        texte = [(-versatz, oben + dick + 13 + tiefer, "right", kst_txt("min")), (1 + versatz, oben + dick + 13 + tiefer, "left", kst_txt("max"))]
     else:
         st = b.ctx["stat"][feld]
         pf = lambda x: f"{_runden(x * 100)}%"
         # 16 px Zeilenabstand: bei 12 px überlagern sich Min und Drittel unter Windows
-        texte = [(-versatz, oben + dick + 12, "right", f"Min: {pf(st['min'])}"), (-versatz, oben + dick + 28, "right", f"1. Drittel: {pf(st['d1'])}"),
-                 (1 + versatz, oben + dick + 12, "left", f"Max: {pf(st['max'])}"), (1 + versatz, oben + dick + 28, "left", f"3. Drittel: {pf(st['d3'])}")]
+        u1, u2 = oben + dick + 12 + tiefer, oben + dick + 28 + tiefer
+        texte = [(-versatz, u1, "right", f"Min: {pf(st['min'])}"), (-versatz, u2, "right", f"1. Drittel: {pf(st['d1'])}"),
+                 (1 + versatz, u1, "left", f"Max: {pf(st['max'])}"), (1 + versatz, u2, "left", f"3. Drittel: {pf(st['d3'])}")]
     texte = [(0, oben + dick - 6, "left", "0"), (1, oben + dick - 6, "right", "100")] + texte
     for i, (x, px, lage, text) in enumerate(texte):
         ws.write_number(r + i, 9, x)
@@ -352,12 +353,14 @@ def _kpi(b, ws, p, k, c0, c1, titel, sub, feld, icon=None, nps_feld=None, nps_ti
     flaeche(ws, k, c0, k + hoehe - 1, c1, F(**weiss))
     _runde_karte(ws, X[c0], X[c1 + 1], k, k + hoehe - 1, "#FFFFFF", NAVY,
                  bottom_row_px=23 if hoehe == 7 else 20)  # letzte Zeile 17 pt bzw. Standard 15 pt
-    ws.write(k, c0, titel, F(**weiss, font_size=14 if gross else 11, font_color=TEXT, valign="vcenter", indent=2))
-    ws.write(k + 1, c0, sub, F(**weiss, font_size=13 if gross else 10, font_color="#333333", valign="vcenter", indent=2))
+    ws.write(k, c0, titel, F(**weiss, font_size=14 if gross else 11, bold=not gross, font_color=TEXT, valign="vcenter", indent=2))
+    # Untertitel über zwei Zeilen mittig: sitzt näher am Balken (Vergleichswert darüber liegt tiefer, rechts beim Wert)
+    ws.merge_range(k + 1, c0, k + 2, c0 + (c1 - c0) // 2, sub,
+                   F(**weiss, font_size=13 if gross else 10, font_color="#333333", valign="vcenter", indent=2))
     if icon:  # Größe wie im bisherigen Bericht
         breite_icon = ICON_BREITE.get(icon, 30)
         bild(ws, k, X[c1 + 1] - 10, icon, breite_icon, dy=2, rechts=True, max_hoehe=24)  # Abstand zur Vergleichsmarke
-    diagramm(ws, k + 1, X[c0] + CARD_PAD, _kpi_diagramm(b, p, feld, breite - CARD_PAD * 2, gross))
+    diagramm(ws, k + 1, X[c0] + CARD_PAD, _kpi_diagramm(b, p, feld, breite - CARD_PAD * 2, gross, tiefer=8 if nps_feld else 0))
     mitte = c0 + (c1 - c0 + 1) // 2
     # Zeilen unter Titel bis Ende des Balkens gleich hoch (zusammen wie vorher 5 x 15 pt + 26 pt): keine einzelne hohe Zeile,
     # die rechts in der Filterleiste eine Kachel zu hoch machen würde
