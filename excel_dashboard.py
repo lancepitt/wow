@@ -247,7 +247,10 @@ def _kpi_diagramm(b, p, feld, breite, gross=False, tiefer=0):
     # links bündig mit dem Balkenanfang, rechts bündig mit dem Balkenende). Der Balken steht in der oberen von zwei gleich hohen
     # Kategorien, die untere bleibt leer und trägt die Beschriftung, so sitzt alles unabhängig von Excel-Version und Bildschirm.
     oben, dick = (48, 52) if gross else (50, 36)  # Gesamtscore deutlich dicker
-    luecke = 0.15
+    # Lücke zwischen den Kategorien: bestimmt, wie weit die Zeichenfläche unter den Balken reicht. Mit `tiefer` (Bank, Beratung)
+    # stünde "1. Drittel" sonst knapp über der Unterkante; Excel unter Windows schiebt die Beschriftung dann nach oben auf
+    # "Min". Größere Lücke = Zeichenfläche rund 24 px länger, Balken und Beschriftungen bleiben, wo sie sind
+    luecke = 0.6 if tiefer else 0.15
     band = dick * (1 + luecke)
     y0 = oben - dick * luecke / 2
     hoehe_plot = 2 * band
@@ -307,9 +310,10 @@ def _kpi_diagramm(b, p, feld, breite, gross=False, tiefer=0):
                        "line": {"none": True}, "y2_axis": True, "x2_axis": True,
                        "data_labels": {"custom": [{"value": f"=Rechnung!$L${r + i + 1}"}], "position": lage,
                                        "font": {"color": "#333333", "size": 7 if text in ("0", "100") else 8}}})
+    ueber = dick * 0.075  # Linien ragen wie bisher knapp (rund 3 px) über und unter den Balken
     for off in (3, 5):  # Streuung: gepunktete Linien bei Min und Max, über die Höhe des Balkens
-        for i in range(2):
-            ws.write_number(r + off + i, 2, round(0.5 + 0.5 * i, 4))
+        for i, px in enumerate((oben + dick + ueber, oben - ueber)):
+            ws.write_number(r + off + i, 2, y2(px))
         sc.add_series({"categories": ["Rechnung", r + off, 1, r + off + 1, 1], "values": ["Rechnung", r + off, 2, r + off + 1, 2], "marker": {"type": "none"},
                        "line": {"color": "#8C8C8C", "dash_type": "square_dot", "width": 1.75}, "y2_axis": True, "x2_axis": True})
     sc.set_x2_axis({"min": -rest, "max": 1 + rest, "visible": False})

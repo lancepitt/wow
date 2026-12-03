@@ -43,3 +43,5 @@ Version 13: Filter im Dashboard KST kompakt (qc/excel_filter.py): Geschlecht, Al
            Korrektur am selben Tag: Filter läuft mit jeder xlsxwriter-Version gleich (ab 3.3 rechnet xlsxwriter Zeilenhöhen
            in Pixel; vorher entstanden dort große Lücken zwischen Überschrift und Kacheln).
            Neu: Notebook Bericht_testen.ipynb (Bericht einer Bank aus den vorhandenen Daten testen, Ausgabe output/_Test/).
+           Bank und Beratung: Min/Max und 1./3. Drittel überlagerten sich unter Windows (Beschriftung zu nah an der
+           Unterkante der Zeichenfläche); Zeichenfläche dort nach unten verlängert, Lage unverändert.
