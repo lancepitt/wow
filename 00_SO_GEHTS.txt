@@ -3,11 +3,14 @@ Stand 03.12.2026: Filter im Dashboard KST kompakt, Kartentitel fett (Vorlage Ver
 Voraussetzung: Die Übergabe vom 03.12.2026 "Abstände" (Vorlage Version 12) ist eingespielt. Ist sie es noch nicht, zuerst die
 Übergaben "Häkchen" (Version 11, im Repository Commit 9ede607) und "Abstände" (Version 12, Commit 68f4d54) einspielen, dann diese.
 Diese Übergabe ersetzt nur zwei Dateien: qc\excel_dashboard.py und qc\excel_filter.py. Alles andere bleibt, wie es ist.
+Ist die erste Fassung dieser Übergabe (Commit 9d6fc6b) schon eingespielt: einfach beide Dateien erneut ersetzen (Schritt 3),
+die Sicherung aus Schritt 2 nicht überschreiben.
 
 Was neu ist:
 - Filter rechts im Dashboard KST: Geschlecht, Altersgruppe, Kundentyp und KST stehen zusammen in einem Feld, ohne Leerzeilen
   dazwischen. Der Filter ist damit nicht mehr in die Länge gezogen, KST steht weiter oben. Der Zeitraum bleibt ein eigenes Feld.
-- Die Kacheln mit Häkchen haben mehr Abstand zueinander (nebeneinander und untereinander), auch in Trends KST.
+- Kacheln mit Häkchen (auch in Trends KST): mehr Abstand nebeneinander, Häkchen etwas größer; Häkchen und Text stehen
+  linksbündig mit gleichem Abstand zum Rand und senkrecht mittig in der Kachel.
 - Karten Bank, Beratung, Servicequalität, Beratungsqualität: Titel fett; "Top Box ..." etwas tiefer, näher am Balken (auch beim
   Gesamtscore); bei Bank und Beratung stehen Min/Max und 1./3. Drittel unter dem Balken etwas tiefer.
 - Zahlen sind unverändert: alle 29 Testberichte mit Version 12 durchgerechnet und verglichen; geändert sind nur Hilfszellen für
@@ -26,7 +29,7 @@ Ablauf (von Hand):
    in outlook_angelegt_alt_2026-12-03_filter_kompakt.txt (sonst legt Schritt 8c keine neuen Entwürfe an).
 5. QuickChecks_Pipeline.ipynb öffnen, OUTLOOK_ENTWUERFE = True lassen und von oben ausführen. Schritt 10 überspringen.
 6. Kurz prüfen: einen Bericht öffnen (Makros aktivieren). Dashboard KST: Filter rechts kompakt, KST etwa auf Höhe der Ranking-
-   Karte, Kacheln überlappen nicht. Häkchen bei einer Altersgruppe setzen: "Auswahl: n Befragte" ändert sich; Klick auf die
+   Karte, Kacheln überlappen nicht, Häkchen und Text mittig in der Kachel (auch bei KST). Häkchen bei einer Altersgruppe setzen: "Auswahl: n Befragte" ändert sich; Klick auf die
    Überschrift "Altersgruppe" nimmt es wieder heraus. Teilbericht HYPO Bankstellen: 355 und 360 angehakt. Karten: Titel fett,
    bei Bank und Beratung Min/Max und Drittel sauber unter dem Balken.
    Dann wie bisher Schritt 11: SMART BI, 34000 von Hand, Entwürfe stichprobenartig prüfen und senden.

@@ -37,7 +37,7 @@ EXCEL_NULL = date(1899, 12, 30)
 
 # Filterleiste: Spalten rechts neben dem Dashboard (Pixel): Rand | 6 x (Häkchen, Text, Lücke) | Rand, dahinter ausgeblendet
 # je Gruppe die Zeilen für den Klick auf die Überschrift (ZUSTAND Spalten weiter rechts als die Überschrift)
-HAKEN, EINHEIT, LUECKE, EINHEITEN = 20, 56, 9, 6  # eine Einheit = Häkchen-Spalte + Textspalte = EINHEIT px
+HAKEN, EINHEIT, LUECKE, EINHEITEN = 24, 60, 9, 6  # eine Einheit = Häkchen-Spalte + Textspalte = EINHEIT px
 # Rand außen, Innenrand der Karte, Einheiten mit Lücken, Innenrand rechts, Rand außen
 LEISTE_BREITEN = [10, 12] + [HAKEN, EINHEIT - HAKEN, LUECKE] * EINHEITEN + [6, 10]
 ZUSTAND = len(LEISTE_BREITEN)
@@ -495,12 +495,19 @@ class Wuerfel:
                 for (rr, rr_unten, c, w) in positionen:
                     t, c_end = c + 1, c + 3 * breite - 2  # Text ab der Spalte nach dem Häkchen bis zum Ende der letzten Einheit
                     an = (k, w) in vorwahl
-                    # Rand unten in der Feldfarbe (dick, 3 px) = Lücke zur Kachelreihe darunter; Spalten LUECKE = Lücke daneben
+                    # Rand unten in der Feldfarbe = Lücke zur Kachelreihe darunter; Spalten LUECKE = Lücke daneben
                     fm = F(bg_color=KACHEL_AUS, font_color="#333333", font_size=10, valign="vcenter",
-                           bottom=5, bottom_color=LEISTE_KARTE)
+                           bottom=1, bottom_color=LEISTE_KARTE)
                     # eigenes Format: insert_checkbox setzt darin die Häkchen-Eigenschaft
-                    hf = self.wb.add_format({"font_name": "Arial", "bg_color": KACHEL_AUS, "font_color": "#333333",
-                                             "align": "center", "valign": "vcenter", "bottom": 5, "bottom_color": LEISTE_KARTE})
+                    # Excel (Mac) zeichnet das Häkchen immer oben in der Zelle (Ausrichtung wirkt nicht): Schrift 12 macht das
+                    # Kästchen so groß, dass es die Kachel fast ausfüllt. Damit Excel Standardzeilen dafür nicht auf 16 pt erhöht
+                    # (das Dashboard links liegt in denselben Zeilen), bekommen sie eine feste Höhe von 15 pt (15.01: sonst
+                    # schreibt xlsxwriter keine feste Höhe)
+                    for z in range(rr, rr_unten + 1):
+                        if z not in ws.row_sizes:
+                            ws.set_row(z, ws.default_row_height + 0.01)
+                    hf = self.wb.add_format({"font_name": "Arial", "font_size": 12, "bg_color": KACHEL_AUS, "font_color": "#333333",
+                                             "align": "center", "valign": "vcenter", "bottom": 1, "bottom_color": LEISTE_KARTE})
                     belegt.update((z, cc) for z in range(rr, rr_unten + 1) for cc in range(c, c_end + 1))
                     if rr_unten > rr:
                         ws.merge_range(rr, c, rr_unten, c, "", hf)
