@@ -246,7 +246,7 @@ def _navy_zeilen(b, ws, r0, r1):
     flaeche(ws, r0, 0, r1, LETZTE, b.F(bg_color=NAVY))
 
 
-def _kopf(b, ws, p, r, untertitel, dritte=None, kst_formel=False, satz="K"):
+def _kopf(b, ws, p, r, untertitel, dritte=None, kst_formel=False, satz="K", logo=True):
     F, rc = b.F, b.rc
     ws.set_row(r, 30)
     ws.set_row(r + 1, 18)
@@ -267,7 +267,8 @@ def _kopf(b, ws, p, r, untertitel, dritte=None, kst_formel=False, satz="K"):
         n_ref = rc.ref("n", p)
         ws.write_formula(r + 2, 14, f'=IF({n_ref}<Mind,"Weniger als "&Mind&" Befragte in dieser Auswahl: keine belastbare Auswertung","")',
                          F(bg_color=NAVY, font_color=ORANGE, bold=True, font_size=10, valign="vcenter"), "")
-    bild(ws, r, X[LETZTE] - 200, "logo.png", 190, dy=4)
+    if logo:  # je Blatt nur einmal ganz oben (wie im bisherigen Bericht), nicht nochmals über der Detailseite
+        bild(ws, r, X[LETZTE] - 200, "logo.png", 190, dy=4)
 
 
 # ---- Diagramme -----------------------------------------------------------------------------------
@@ -434,7 +435,7 @@ def _kpi(b, ws, p, k, c0, c1, titel, sub, feld, icon=None, nps_feld=None, nps_ti
     flaeche(ws, k, c0, k + hoehe - 1, c1, F(**weiss))
     _runde_karte(ws, X[c0], X[c1 + 1], k, k + hoehe - 1, "#FFFFFF", NAVY,
                  bottom_row_px=23 if hoehe == 7 else 20)  # letzte Zeile 17 pt bzw. Standard 15 pt
-    ws.write(k, c0, titel, F(**weiss, font_size=14 if gross else 11, bold=not gross, font_color=TEXT, valign="vcenter", indent=2))
+    ws.write(k, c0, titel, F(**weiss, font_size=14 if gross else 11, bold=True, font_color=TEXT, valign="vcenter", indent=2))  # GESAMTSCORE seit 05.12.2026 auch fett
     # Untertitel über zwei Zeilen mittig: sitzt näher am Balken (Vergleichswert darüber liegt tiefer, rechts beim Wert);
     # über die ganze Kartenbreite, sonst schneidet Excel unter Windows "Top Box Ø der Einzelfragen" ab
     ws.merge_range(k + 1, c0, k + 2, c1, sub,
@@ -529,12 +530,18 @@ def _struktur(b, ws, p, S0):
             if c == 31:
                 kw.update(right=1, right_color=ORANGE)
             ws.write_blank(r, c, None, F(**kw))
-    ws.write(S0, 1, "STRUKTUR DER BEFRAGTEN", F(bg_color="white", font_size=15, font_color=TEXT, valign="vcenter", indent=1, top=1, top_color=ORANGE,
+    ws.write(S0, 1, "STRUKTUR DER BEFRAGTEN", F(bg_color="white", font_size=15, bold=True, font_color=TEXT, valign="vcenter", indent=1, top=1, top_color=ORANGE,
                                                  left=1, left_color=ORANGE))
     T0 = S0 + 2
-    # Kachel 9 Zeilen = 180 px wie bisher: Überschrift 26 px (etwas tiefer), unten 14 px, Inhalt dadurch weiter unten
+    # Kachel 9 Zeilen: Überschrift 26 px, 7 Inhaltszeilen je ZH_S px, unten 14 px. Seit 05.12.2026 Inhaltszeilen 25 statt
+    # 20 px (Kachel 215 statt 180 px, Wunsch Dennis): Ring und Diagramme größer. Höhere Zeilen statt zusätzlicher Zeilen,
+    # damit alles darunter auf denselben Zeilen bleibt; der Filter rechts im Dashboard KST nutzt Zeilen bis 21 pt mit
+    ZH_S = 25
     ws.set_row(T0, 19.5)
+    for rr in range(T0 + 1, T0 + 8):
+        ws.set_row(rr, ZH_S * 0.75)
     ws.set_row(T0 + 8, 10.5)
+    plus = 7 * (ZH_S - 20)  # Zuwachs der Inhaltsfläche gegenüber früher (Diagrammhöhen wachsen mit)
     kachel = F(bg_color=TILE)
     kopf = F(bg_color=TILE, bold=True, font_size=12, font_color=TEXT, align="center_across", valign="bottom")
     kachel_spalten = [(1, 8), (10, 17), (19, 24), (26, 31)]
@@ -546,7 +553,7 @@ def _struktur(b, ws, p, S0):
         flaeche(ws, T0, c0, T0 + 8, c1, kachel)
         _runde_karte(ws, *kx[c0], T0, T0 + 8, TILE, "#FFFFFF", bottom_row_px=14,
                      corners=("TL", "BL") if c1 == 31 else ("TL", "TR", "BL", "BR"))
-    hoehe_k = 26 + 7 * 20 + 14
+    hoehe_k = 26 + 7 * ZH_S + 14
     # links frei gesetzt, 1 px Abstand zum orangen Rand der Karte
     streifen = BytesIO()
     Image.new("RGB", (rand - 1, hoehe_k), "white").save(streifen, format="PNG", dpi=(96, 96))
@@ -589,7 +596,7 @@ def _struktur(b, ws, p, S0):
                    "name": "Anzahl Befragte", "name_font": {"size": 7, "bold": False}, "line": {"none": True}})
     ch.set_chartarea({"fill": {"none": True}, "border": {"none": True}})
     ch.set_plotarea({"fill": {"none": True}})
-    ch.set_size({"width": kx[1][1] - kx[1][0] - CARD_PAD * 2, "height": 150})
+    ch.set_size({"width": kx[1][1] - kx[1][0] - CARD_PAD * 2, "height": 150 + plus})
     diagramm(ws, T0 + 1, kx[1][0] + CARD_PAD, ch, dy=8)
     # Kachel 2: Geschlecht
     zentriert(ws, T0, 10, 17, "Geschlechtsverteilung", kopf)
@@ -607,17 +614,21 @@ def _struktur(b, ws, p, S0):
     dn.set_chartarea({"fill": {"none": True}, "border": {"none": True}})
     dn.set_plotarea({"layout": {"x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0}, "fill": {"none": True}})
     # großer, schmaler Ring über die ganze Kartenhöhe wie im bisherigen Bericht, Paar im Loch, Prozente links und rechts
-    ring, frei_oben = 120, 22  # Fläche unter der Überschrift: 7 x 20 px + 14 px = 154 px, Ring etwas unter der Mitte (wie Überschrift und Balken)
+    ring, frei_oben = 150, 22  # Fläche unter der Überschrift: 7 x 25 px + 14 px = 189 px, Ring etwas unter der Mitte (wie Überschrift und Balken)
     dn.set_size({"width": ring, "height": ring})
     dn.qc = {"flaechen": [(0, 0, ring, ring, "Geschlechter-Ring")]}  # für die Abstandsprüfung, ändert nichts
     xm = X[10] + (X[18] - X[10]) // 2
     diagramm(ws, T0 + 1, xm - ring // 2, dn, dy=frei_oben)
-    bild(ws, T0 + 1, xm - 1, "frau.png", hoehe=40, mitte=frei_oben + ring // 2, rechts=True)
-    bild(ws, T0 + 1, xm + 1, "mann.png", hoehe=40, mitte=frei_oben + ring // 2)
-    # Prozente nah am Ring (rund 12 px Abstand): links rechtsbündig in den Spalten vor dem Ring, rechts linksbündig dahinter
-    for gname, c0, c1, farbe, seite in (("Weiblich", 11, 12, "#7F8797", "right"), ("Männlich", 15, 16, "#4A78B5", "left")):
-        fm = F(bg_color=TILE, font_size=18, font_color=farbe, align=seite, indent=2, valign="vcenter", num_format="0%")
-        ws.merge_range(T0 + 4, c0, T0 + 5, c1, "", fm)  # Mitte der Zeilen (106 px) etwa Mitte des Rings (108 px)
+    bild(ws, T0 + 1, xm - 1, "frau.png", hoehe=ring // 3, mitte=frei_oben + ring // 2, rechts=True)
+    bild(ws, T0 + 1, xm + 1, "mann.png", hoehe=ring // 3, mitte=frei_oben + ring // 2)
+    # Prozente nah am Ring (rund 12 px Abstand): links rechtsbündig in den Spalten vor dem Ring, rechts linksbündig dahinter;
+    # Einzug (9 px je Stufe) nach Ringgröße
+    einzug_l = max(0, round((X[13] - (xm - ring // 2 - 12)) / 9))
+    einzug_r = max(0, round(((xm + ring // 2 + 12) - X[15]) / 9))
+    for gname, c0, c1, farbe, seite, einzug in (("Weiblich", 10, 12, "#7F8797", "right", einzug_l),
+                                                ("Männlich", 15, 17, "#4A78B5", "left", einzug_r)):
+        fm = F(bg_color=TILE, font_size=18, font_color=farbe, align=seite, indent=einzug, valign="vcenter", num_format="0%")
+        ws.merge_range(T0 + 4, c0, T0 + 5, c1, "", fm)  # Mitte der Zeilen (100 px) etwa Mitte des Rings (97 px)
         if gname in gl:
             ws.write_formula(T0 + 4, c0, f"={rc.ref(f'ges_{gname}', p)}", fm, rc.wert(f"ges_{gname}"))
     # Kacheln 3 und 4: Balken
@@ -638,7 +649,7 @@ def _struktur(b, ws, p, S0):
         # Kundentyp: links Platz für "Vermögender Privatkunde" (wurde unter Windows mit "..." gekürzt)
         lage = {"x": 0.43, "width": 0.47} if praefix == "alt" else {"x": 0.55, "width": 0.33}
         bc.set_plotarea({"layout": {**lage, "y": 0.08, "height": 0.84}, "fill": {"none": True}})
-        bc.set_size({"width": kx[c0][1] - kx[c0][0] - CARD_PAD * 2, "height": 150})
+        bc.set_size({"width": kx[c0][1] - kx[c0][0] - CARD_PAD * 2, "height": 150 + plus})
         bc.qc = {"kategorien": ("Rechnung", a0, a1, 4), "pt": 9 if praefix == "alt" else 8, "x_anteil": lage["x"]}
         diagramm(ws, T0 + 1, X[c0] + CARD_PAD, bc, dy=8)
 
@@ -648,10 +659,11 @@ def _ranking(b, ws, p, r):
     F, rc, cfg = b.F, b.rc, b.cfg
     weiss = dict(bg_color="white")
     flaeche(ws, r, 19, r + 11, 31, F(**weiss))
-    kopf = F(**weiss, font_size=14, font_color="#404040", valign="vcenter", indent=1)
     if p == "K":
         _runde_karte(ws, X[19], X[32], r, r + 11, "#FFFFFF", NAVY, bottom_row_px=23)  # letzte Zeile = letzte Zeile der unteren Karten (17 pt)
-        ws.merge_range(r, 19, r + 1, 31, f"TOP 3 RANKING IN {kt.BANK_KURZ} - GESAMTSCORE", kopf)
+        # Überschrift fett und mittig über der (mittigen) Rangtabelle (Wunsch 05.12.2026)
+        ws.merge_range(r, 19, r + 1, 31, f"TOP 3 RANKING IN {kt.BANK_KURZ} - GESAMTSCORE",
+                       F(**weiss, font_size=14, bold=True, font_color="#404040", align="center", valign="vcenter"))
         # Tabelle über die Breite und Höhe der Karte: Kopf dunkel wie bisher, je Platz zwei Zeilen, große Schrift
         kopf_tab = F(bg_color=NAVY, font_color="white", font_size=14, align="center", valign="vcenter")
         ws.merge_range(r + 3, 21, r + 4, 23, "Rang", kopf_tab)
@@ -666,17 +678,22 @@ def _ranking(b, ws, p, r):
         return
     rg = b.ctx["ranking"]
     _runde_karte(ws, X[19], X[32], r, r + 11, "#FFFFFF", NAVY, bottom_row_px=23)
-    ws.merge_range(r, 19, r + 1, 31, f"RANKING IN {kt.GRUPPE_KURZ} - GESAMTSCORE", kopf)
+    ws.merge_range(r, 19, r + 1, 31, f"RANKING IN {kt.GRUPPE_KURZ} - GESAMTSCORE", F(**weiss, font_size=14, bold=True, font_color="#404040", valign="vcenter", indent=1))  # fett seit 05.12.2026
     # Karte wie im bisherigen Bericht bei rund zwei Dritteln der Kartenbreite, Siegertreppchen rechts darunter
     karte = X[32] - X[19]  # Lage anteilig an der Kartenbreite (wie zuerst bei 356 bzw. 452 von 536 px)
     bild(ws, r, X[19] + round(karte * 0.664), "karte.png", 82, dy=4)
-    bild(ws, r + 1, X[19] + round(karte * 0.843), "podest.png", 30, dy=14)
-    for i, (nr, rest, delta) in enumerate([(rg["rang"], f"Platz von {rg['von']} ausgewerteten Banken", rg["delta"]),
-                                           (rg["cluster_rang"], f"Platz von {rg['cluster_von']} gleichen Cluster-Banken", rg["cluster_delta"])]):
+    zeilen = [(rg["rang"], f"Platz von {rg['von']} ausgewerteten Banken", f"Δ {rg['delta']:.1f} PP".replace(".", ",")),
+              (rg["cluster_rang"], f"Platz von {rg['cluster_von']} gleichen Cluster-Banken", f"Δ {rg['cluster_delta']:.1f} PP".replace(".", ","))]
+    # Siegertreppchen wie im bisherigen Bericht genau über der Spalte Δ: rechts bündig mit dem Δ-Text (rechtsbündig mit
+    # Einzug 1, rund 8 bis 9 px vom rechten Rand der Spalte 31), Unterkante wie bisher knapp über der ersten Δ-Zeile.
+    # Rechte Kante statt Mitte, weil die Textbreite je nach Excel und Schrift schwankt, die rechte Kante nicht
+    groesse = 38
+    bild(ws, r + 1, X[32] - 9, "podest.png", groesse, dy=44 - groesse, rechts=True)
+    for i, (nr, rest, delta) in enumerate(zeilen):
         rr = r + 3 + i * 3
         ws.merge_range(rr, 19, rr + 1, 19, f"{nr}.", F(**weiss, bold=True, font_size=18, align="right", valign="vcenter"))
         ws.merge_range(rr, 20, rr + 1, 28, rest, F(**weiss, font_size=13, valign="vcenter", indent=1))
-        ws.merge_range(rr, 29, rr + 1, 31, f"Δ {delta:.1f} PP".replace(".", ","), F(**weiss, font_size=12, align="right", valign="vcenter", indent=1))
+        ws.merge_range(rr, 29, rr + 1, 31, delta, F(**weiss, font_size=12, align="right", valign="vcenter", indent=1))
 
 
 # ---- Eckdaten ------------------------------------------------------------------------------------
@@ -685,16 +702,21 @@ def _eckdaten(b, ws, p, r):
     kst = p == "K"
     _navy_zeilen(b, ws, r, r + 5)
     ws.set_row(r + 5, 6)
-    weiss = dict(bg_color=NAVY, font_color="white", font_size=11, bold=True, valign="vcenter")  # alle Zeilen fett wie bisher
+    # Überschrift fett 11 pt, die drei Zeilen darunter normal 10 pt. Abstand Überschrift - Zeilen und Zeilen - Fußzeile
+    # (GESCHLECHT ...) über höhere Zeilen mit Text unten bündig (28 statt 20 px), keine zusätzlichen Zeilen
+    weiss = dict(bg_color=NAVY, font_color="white", font_size=11, bold=True, valign="vcenter")
     ws.write(r, 1, "Eckdaten zur Studie:" if kst else f"Eckdaten zur Studie / {kt.GRUPPE_KURZ} Vergleichsdaten:", F(**weiss))
+    weiss = dict(bg_color=NAVY, font_color="white", font_size=10, valign="vcenter")
+    ws.set_row(r + 1, 21)
+    erste = F(**{**weiss, "valign": "bottom"})
     n_ref = rc.ref("n", p)
     datum = lambda ref: f'TEXT(DAY({ref}),"00")&"."&TEXT(MONTH({ref}),"00")&"."&YEAR({ref})'
     if kst:
         # Länge hängt vom Banknamen ab: Schrift so groß wie möglich, ohne an die Legende rechts zu stoßen (bis zu 5 Ziffern bei n)
         rest = f" Kund:innen der {b.bank} nach einem persönlichen Beratungsgespräch"
         platz = X[19] - X[1] - 16
-        groesse = next((g for g in (11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5) if textbreite_fett("n=99999" + rest, g) <= platz), 7)
-        ws.write_formula(r + 1, 1, f'="n="&{n_ref}&"{rest}"', F(**{**weiss, "font_size": groesse}), f"n={rc.wert('n')}{rest}")
+        groesse = next((g for g in (10, 9.5, 9, 8.5, 8, 7.5) if textbreite("n=99999" + rest, g) <= platz), 7)
+        ws.write_formula(r + 1, 1, f'="n="&{n_ref}&"{rest}"', F(**{**weiss, "valign": "bottom", "font_size": groesse}), f"n={rc.wert('n')}{rest}")
         dmin, dmax = rc.ref("datum_min", p), rc.ref("datum_max", p)
         ws.write_formula(r + 2, 1, f'=IF({n_ref}=0,"","Befragungszeitraum: "&{datum(dmin)}&" - "&{datum(dmax)})', F(**weiss), "")
         ws.write_formula(r + 3, 1, f'="Dauer des Interviews: Ø "&ROUND({rc.ref("loi", p)},0)&" Sekunden | Online-Befragung"', F(**weiss), "")
@@ -702,11 +724,12 @@ def _eckdaten(b, ws, p, r):
         rows = b.oe["rows"]
         loi = [x["LoI"] for x in rows if x["LoI"] is not None and 0 <= x["LoI"] <= 600]
         d0, d1 = min(x["Befragungsdatum"] for x in rows), max(x["Befragungsdatum"] for x in rows)
-        ws.write(r + 1, 1, f"n={_deutsch(len(rows))} {kt.KUNDEN_GRUPPE} nach einem persönlichen Beratungsgespräch", F(**weiss))
+        ws.write(r + 1, 1, f"n={_deutsch(len(rows))} {kt.KUNDEN_GRUPPE} nach einem persönlichen Beratungsgespräch", erste)
         ws.write(r + 2, 1, f"Befragungszeitraum: {d0:%d.%m.%Y} - {d1:%d.%m.%Y}", F(**weiss))
         ws.write(r + 3, 1, f"Dauer des Interviews: Ø {_runden(sum(loi) / len(loi)) if loi else 0} Sekunden | Online-Befragung", F(**weiss))
-    sel_fmt = F(bg_color=NAVY, font_color="#C9D6E2", font_size=8, valign="vcenter")
+    sel_fmt = F(bg_color=NAVY, font_color="#C9D6E2", font_size=8, valign="bottom")
     if kst:  # Fußzeile wie im bisherigen Bericht: "GESCHLECHT Männlich, Weiblich  |  ALTER ...  |  KUNDENTYP ..."
+        ws.set_row(r + 4, 21)
         ws.write_formula(r + 4, 1, f"={rc.wf.fuss_text}", sel_fmt, rc.wf.fuss_cached())
     # Legende
     box = F(bg_color=NAVY, font_color="white", font_size=11, bold=True, border=1, border_color="white", text_wrap=True, valign="vcenter", indent=1)
@@ -727,7 +750,7 @@ def _details(b, ws, p, r):
     ZH = 18  # Zeilenhöhe in pt (24 px)
     ZP = 24
     breite_chart = X[LETZTE] - X[14] - 6
-    _kopf(b, ws, p, r, "AUSWERTUNG KOSTENSTELLEN IM DETAIL*" if kst else "BANKERGEBNISSE IM DETAIL*", None, kst_formel=kst)
+    _kopf(b, ws, p, r, "AUSWERTUNG KOSTENSTELLEN IM DETAIL*" if kst else "BANKERGEBNISSE IM DETAIL*", None, kst_formel=kst, logo=False)
     r += 3
     rot = wb.add_format({"font_color": "#9C1C1C", "bold": True})
 
@@ -736,10 +759,11 @@ def _details(b, ws, p, r):
         ws.set_row(r, 22)
         flaeche(ws, r, 1, r, 31, F(bg_color=CYAN))
         ws.write(r, 1, band, F(bg_color=CYAN, bold=True, font_size=11, font_color=TEXT, valign="vcenter", indent=1))
-        flaeche(ws, r + 1, 1, r + 1 + n, 31, F(bg_color="white"))
+        # weißer Rand doppelt so breit wie vorher: unter dem letzten Balken eine weiße Zeile (12 px), rechts 28 statt 14 px
+        flaeche(ws, r + 1, 1, r + 2 + n, 31, F(bg_color="white"))
         _runde_karte(ws, X[1], X[32], r, r, CYAN, NAVY, corners=("TL", "TR"))
-        _runde_karte(ws, X[1], X[32], r + 1, r + 1 + n, "#FFFFFF", NAVY,
-                     bottom_row_px=24, corners=("BL", "BR"))
+        _runde_karte(ws, X[1], X[32], r + 1, r + 2 + n, "#FFFFFF", NAVY,
+                     bottom_row_px=12, corners=("BL", "BR"))
         ws.set_row(r + 1, ZH)
         if kopf_links:
             ws.write(r + 1, 1, kopf_links, F(bg_color="white", italic=True, font_size=10, valign="vcenter", indent=1))
@@ -786,10 +810,11 @@ def _details(b, ws, p, r):
         ch.set_legend({"position": "top", "font": {"size": 8}, "layout": {"x": 0.0, "y": 0.0, "width": 1.0, "height": anteil}})
         ch.set_plotarea({"layout": {"x": 0.0, "y": anteil, "width": 1.0, "height": 1 - anteil}, "fill": {"none": True}})
         ch.set_chartarea({"fill": {"none": True}, "border": {"none": True}})
-        ch.set_size({"width": breite_chart - CARD_PAD * 2, "height": ZP * (n + 1)})
+        ch.set_size({"width": breite_chart - CARD_PAD * 2 - 14, "height": ZP * (n + 1)})
         diagramm(ws, r + 1, X[14] + CARD_PAD, ch)
-        ws.set_row(r + 2 + n, 6)
-        return r + 3 + n
+        ws.set_row(r + 2 + n, 9)
+        ws.set_row(r + 3 + n, 6)
+        return r + 4 + n
 
     z_zf = [dict(label=LABELS[x], namen=[f"{x}_{c}" for c in CODES], vgl=x) for x in ("BankZufriedenheit", "BeratungZufriedenheit")]
     r = block(r, kt.BLOCK_ZUFRIEDENHEIT,

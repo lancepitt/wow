@@ -26,7 +26,7 @@ from . import steuerung
 # Registerfarben wie im bisherigen Bericht: Dashboard BLZ orange, Dashboard KST dunkelblau, Textblätter hellblau
 TAB_BLZ, TAB_KST, TAB_TEXTE = "#F5A21B", "#21527A", "#5B9BD5"
 from . import vba
-from .excel_dashboard import CODES, CYAN, LETZTE, MONAT_KURZ, NAVY, TEXT, Formate, zeichne
+from .excel_dashboard import CODES, CYAN, LETZTE, MONAT_KURZ, NAVY, TEXT, Formate, textbreite, zeichne
 from .excel_filter import Wuerfel
 from .excel_trend import Trend, TrendKST
 
@@ -416,7 +416,11 @@ class Bericht:
             if r < 2:
                 ws.write_blank(r, 0, None, F(**navy))
                 ws.write_blank(r, 1, None, F(**navy))
-        ws.write(0, 0, f"BERATUNGSQUALITÄT {self.name}", F(**navy, font_size=20, valign="vcenter"))
+        # Titel im blauen Band über A:B (103 + 845 px); bei langem Banknamen kleinere Schrift, sonst liefe er als weiße
+        # Schrift über das Band hinaus ins Weiße
+        titel = f"BERATUNGSQUALITÄT {self.name}"
+        groesse = next((g for g in (20, 19, 18, 17, 16, 15, 14, 13) if textbreite(titel, g) <= 103 + 845 - 6 - 12), 12)
+        ws.write(0, 0, titel, F(**navy, font_size=groesse, valign="vcenter"))
         alle = self.oe["rows"]
         # Zeitraum wie im bisherigen Bericht: ganzer Befragungszeitraum (wie in den Eckdaten), auch wenn Freitexte erst ab texte_ab stehen
         d0 = min(x["Befragungsdatum"] for x in alle)
@@ -447,7 +451,8 @@ class Bericht:
         ws.set_paper(9)
         ws.fit_to_pages(1, 0)
         ws.set_header('&C&"Arial"&8&F')  # Dateiname in der Kopfzeile wie bisher
-        ws.set_page_view(1)  # Seitenlayout-Ansicht wie bisher
+        # Normalansicht beim Öffnen (seit 05.12.2026; vorher Seitenlayout wie im bisherigen Bericht). Druckeinstellungen
+        # (quer, A4, eine Seite breit, Dateiname in der Kopfzeile) bleiben
         ws.repeat_rows(0, 2)
 
 

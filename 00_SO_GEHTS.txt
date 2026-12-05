@@ -1,13 +1,14 @@
-Stand 05.12.2026: Filter im Dashboard KST kompakt, Kartentitel fett, Bericht breiter (Vorlage Version 13)
+Stand 05.12.2026: Filter im Dashboard KST kompakt, Kartentitel fett, Bericht breiter, Feinschliff (Vorlage Version 13)
 
 Voraussetzung: Die Übergabe vom 03.12.2026 "Abstände" (Vorlage Version 12) ist eingespielt. Ist sie es noch nicht, zuerst die
 Übergaben "Häkchen" (Version 11, im Repository Commit 9ede607) und "Abstände" (Version 12, Commit 68f4d54) einspielen, dann diese.
-Diese Übergabe ersetzt nur drei Dateien: qc\excel_dashboard.py, qc\excel_filter.py und (neu seit 05.12.2026)
-qc\excel_bericht.py. Neu dazu kommt das Notebook Bericht_testen.ipynb. Alles andere bleibt, wie es ist.
-Ist eine frühere Fassung dieser Übergabe (Commit 9d6fc6b, 5081fde, 821534c, 862257d oder 7e57480) schon eingespielt: die
-drei Dateien und VORLAGE_VERSION.txt erneut ersetzen und das Notebook dazulegen (Schritt 3). Die Sicherung aus Schritt 2
-nicht überschreiben, nur excel_bericht.py (aus 04_Pipeline\qc\ und aus _Vorlage_Studie\04_Pipeline\qc\) vor dem
-Ersetzen dazukopieren.
+Diese Übergabe ersetzt nur vier Dateien: qc\excel_dashboard.py, qc\excel_filter.py und (neu seit 05.12.2026)
+qc\excel_bericht.py und qc\excel_trend.py. Neu dazu kommt das Notebook Bericht_testen.ipynb. Alles andere bleibt,
+wie es ist.
+Ist eine frühere Fassung dieser Übergabe (Commit 9d6fc6b, 5081fde, 821534c, 862257d, 7e57480 oder 92fb0c1) schon
+eingespielt: die vier Dateien und VORLAGE_VERSION.txt erneut ersetzen und das Notebook dazulegen (Schritt 3). Die Sicherung
+aus Schritt 2 nicht überschreiben, nur excel_bericht.py und excel_trend.py (aus 04_Pipeline\qc\ und aus
+_Vorlage_Studie\04_Pipeline\qc\) vor dem Ersetzen dazukopieren, soweit sie dort noch fehlen.
 Die Fassung 5081fde zeigt bei neueren xlsxwriter-Versionen (ab 3.3) große Lücken zwischen den Überschriften im Filter
 (Geschlecht, KST ...) und ihren Kacheln; diese Fassung behebt das und läuft mit jeder xlsxwriter-Version gleich. Außerdem
 überlagerten sich bei Bank und Beratung unter dem Balken "Min" und "1. Drittel" bzw. "Max" und "3. Drittel"; behoben in
@@ -39,6 +40,20 @@ Was neu ist:
 - Blätter Texte Bank Detraktoren, Texte Beratung Detraktoren und Texte Anmerkungen (excel_bericht.py): die Kommentare sind
   abwechselnd weiß und hellgrau hinterlegt, damit man auch bei vielen Kommentaren in einem Monat sieht, wo einer aufhört
   und der nächste beginnt.
+- Texte-Blätter öffnen in der Normalansicht (bisher Seitenlayout); die Druckeinstellungen bleiben. Der Titel oben wird bei
+  sehr langen Banknamen kleiner und bleibt im blauen Kopf.
+- Trends und Trends KST: die Beschriftung unter jedem Punkt steht immer in eigenen Zeilen, z. B. "Mai", "2026", "n=82"
+  (bisher passten kurze Monate wie "Jän 2026" in eine Zeile, lange wurden umbrochen).
+- Dashboard: das Raiffeisen-Logo steht nur noch einmal ganz oben (nicht mehr zusätzlich im Kopf der Detailseite).
+- Eckdaten im Dashboard KST: "Eckdaten zur Studie / OÖ Vergleichsdaten:" bleibt fett, die drei Zeilen darunter sind
+  normal und etwas kleiner; Abstand zwischen Überschrift und den drei Zeilen und vor der Zeile "GESCHLECHT ...".
+- Detailseite: die weißen Karten haben unten und rechts etwa doppelt so viel weißen Rand.
+- Ranking: das Siegertreppchen steht wie im bisherigen Bericht genau über den Werten "Δ ... PP" und schließt rechts mit
+  ihnen ab.
+- Titel GESAMTSCORE (Dashboard BLZ und KST) und "RANKING IN OÖ - GESAMTSCORE" (Dashboard BLZ) fett; im Dashboard KST
+  "TOP 3 RANKING IN RB - GESAMTSCORE" fett und mittig über der Rangtabelle.
+- Struktur der Befragten: Überschrift fett; die vier grauen Kacheln etwas höher, dadurch Geschlechter-Ring größer und
+  die Diagramme (Befragte, Altersgruppen, Kundentyp) höher.
 - Neu: Notebook Bericht_testen.ipynb im Ordner 04_Pipeline. Es erzeugt den Bericht einer einzelnen Bank aus den Daten des
   letzten Monatslaufs, in wenigen Sekunden: ohne Export, ohne Tibco, ohne Anonymisierung, ohne Mails, ohne Ablage. Der
   Testbericht landet in 04_Pipeline\output\_Test\<Datum_Uhrzeit>\ (Dateiname beginnt mit TEST_), die Monatsberichte bleiben
@@ -49,9 +64,9 @@ Was neu ist:
 Ablauf (von Hand):
 1. In Jupyter den Kernel beenden (Kernel > Shut Down) und alle Berichte und Prüfdateien in Excel schließen.
 2. Sichern: Ordner 02_After Sales\99_Archiv\2026-12-03_vor_Filter_kompakt\ anlegen und hineinkopieren:
-   04_Pipeline\qc\excel_dashboard.py, excel_filter.py und excel_bericht.py, dazu in einen Unterordner vorlage\ dieselben
-   drei Dateien aus _Vorlage_Studie\04_Pipeline\qc\ und _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt.
-3. Ersetzen: excel_dashboard.py, excel_filter.py und excel_bericht.py nach 04_Pipeline\qc\ und nach
+   04_Pipeline\qc\excel_dashboard.py, excel_filter.py, excel_bericht.py und excel_trend.py, dazu in einen Unterordner
+   vorlage\ dieselben vier Dateien aus _Vorlage_Studie\04_Pipeline\qc\ und _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt.
+3. Ersetzen: excel_dashboard.py, excel_filter.py, excel_bericht.py und excel_trend.py nach 04_Pipeline\qc\ und nach
    _Vorlage_Studie\04_Pipeline\qc\;
    VORLAGE_VERSION.txt nach _Vorlage_Studie\04_Pipeline\ (Kontrolle: erste Zeile "Vorlage Version 13").
    Bericht_testen.ipynb nach 04_Pipeline\ und nach _Vorlage_Studie\04_Pipeline\ (neben QuickChecks_Pipeline.ipynb).
@@ -70,7 +85,10 @@ Ablauf (von Hand):
    bei Bank und Beratung Min/Max und darunter 1./3. Drittel sauber untereinander, nichts überlagert; "Top Box Ø der
    Einzelfragen" ganz lesbar, beim Kundentyp "Vermögender Privatkunde" ausgeschrieben. Eckdaten (blaues Feld unten im
    Dashboard KST): Zeile "n=... Kund:innen der ..." ganz lesbar, mit Abstand zur Legende rechts. Keine gestrichelte
-   Min/Max-Linie geht durch eine Zahl im Balken. Texte-Blätter: Kommentare abwechselnd weiß und grau.
+   Min/Max-Linie geht durch eine Zahl im Balken. Texte-Blätter: öffnen in der Normalansicht, Kommentare abwechselnd weiß
+   und grau. Trends: unter jedem Punkt drei Zeilen (Monat, Jahr, n=...). Logo nur einmal oben. Ranking: Treppchen
+   über "Δ ... PP". Struktur der Befragten: Kacheln höher, Ring größer, Prozente nah am Ring. Eckdaten: drei Zeilen
+   nicht fett, mit Abstand oben und unten.
    Dann wie bisher Schritt 11: SMART BI, 34000 von Hand, Entwürfe stichprobenartig prüfen und senden.
 
 Zurück (falls nötig): die Dateien aus 02_After Sales\99_Archiv\2026-12-03_vor_Filter_kompakt\ wieder an ihre Stelle kopieren.

@@ -53,3 +53,8 @@ Version 13: Filter im Dashboard KST kompakt (qc/excel_filter.py): Geschlecht, Al
            Struktur der Befragten: weißer Rand rundum um die grauen Kacheln. Prozente der Geschlechtsverteilung näher am Ring. Titel und Eckdaten-Zeile werden bei langem
            Banknamen kleiner (statt ins Logo bzw. in die Legende zu laufen). Texte-Blätter (qc/excel_bericht.py):
            Kommentare abwechselnd weiß und hellgrau hinterlegt.
+           Feinschliff: Texte-Blätter öffnen in der Normalansicht, Titel dort bei langem Banknamen kleiner; Trends: Beschriftung
+           unter den Punkten immer in drei Zeilen (qc/excel_trend.py); Logo nur einmal oben; Eckdaten-Zeilen nicht fett, kleiner,
+           mit Abstand; Detailseite mit mehr weißem Rand in den Karten; Siegertreppchen im Ranking über der Spalte Δ;
+           Titel GESAMTSCORE und RANKING IN OÖ fett, TOP 3 RANKING (Dashboard KST) fett und mittig; Struktur der Befragten
+           mit fetter Überschrift, Kacheln höher (215 statt 180 px), Geschlechter-Ring größer.
