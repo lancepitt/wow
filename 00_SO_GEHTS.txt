@@ -1,13 +1,14 @@
-Stand 05.12.2026: Filter im Dashboard KST kompakt, Kartentitel fett, Bericht breiter, Feinschliff (Vorlage Version 13)
+Stand 05.12.2026: Filter im Dashboard KST kompakt, Kartentitel fett, Bericht breiter, Feinschliff, Hinweis bei zu wenig
+Befragungen (Vorlage Version 13)
 
 Voraussetzung: Die Übergabe vom 03.12.2026 "Abstände" (Vorlage Version 12) ist eingespielt. Ist sie es noch nicht, zuerst die
 Übergaben "Häkchen" (Version 11, im Repository Commit 9ede607) und "Abstände" (Version 12, Commit 68f4d54) einspielen, dann diese.
-Diese Übergabe ersetzt nur vier Dateien: qc\excel_dashboard.py, qc\excel_filter.py und (neu seit 05.12.2026)
-qc\excel_bericht.py und qc\excel_trend.py. Neu dazu kommt das Notebook Bericht_testen.ipynb. Alles andere bleibt,
-wie es ist.
-Ist eine frühere Fassung dieser Übergabe (Commit 9d6fc6b, 5081fde, 821534c, 862257d, 7e57480 oder 92fb0c1) schon
-eingespielt: die vier Dateien und VORLAGE_VERSION.txt erneut ersetzen und das Notebook dazulegen (Schritt 3). Die Sicherung
-aus Schritt 2 nicht überschreiben, nur excel_bericht.py und excel_trend.py (aus 04_Pipeline\qc\ und aus
+Diese Übergabe ersetzt nur fünf Dateien: qc\excel_dashboard.py, qc\excel_filter.py und (neu seit 05.12.2026)
+qc\excel_bericht.py, qc\excel_trend.py und qc\vba.py. Neu dazu kommt das Notebook Bericht_testen.ipynb. Alles andere
+bleibt, wie es ist.
+Ist eine frühere Fassung dieser Übergabe (Commit 9d6fc6b, 5081fde, 821534c, 862257d, 7e57480, 92fb0c1 oder 30bd1e0)
+schon eingespielt: die fünf Dateien und VORLAGE_VERSION.txt erneut ersetzen und das Notebook dazulegen (Schritt 3). Die
+Sicherung aus Schritt 2 nicht überschreiben, nur excel_bericht.py, excel_trend.py und vba.py (aus 04_Pipeline\qc\ und aus
 _Vorlage_Studie\04_Pipeline\qc\) vor dem Ersetzen dazukopieren, soweit sie dort noch fehlen.
 Die Fassung 5081fde zeigt bei neueren xlsxwriter-Versionen (ab 3.3) große Lücken zwischen den Überschriften im Filter
 (Geschlecht, KST ...) und ihren Kacheln; diese Fassung behebt das und läuft mit jeder xlsxwriter-Version gleich. Außerdem
@@ -54,19 +55,31 @@ Was neu ist:
   "TOP 3 RANKING IN RB - GESAMTSCORE" fett und mittig über der Rangtabelle.
 - Struktur der Befragten: Überschrift fett; die vier grauen Kacheln etwas höher, dadurch Geschlechter-Ring größer und
   die Diagramme (Befragte, Altersgruppen, Kundentyp) höher.
+- Karten Bank, Beratung, Servicequalität, Beratungsqualität und Gesamtscore: Titel und Symbol stehen etwas tiefer, mit
+  ungefähr so viel Rand zur oberen Kante wie zu den Seiten (vorher klebten sie fast am oberen Rand). Der Inhalt darunter
+  bleibt, wo er war.
+- Dashboard KST: auch unten in den Karten so viel Rand wie oben und seitlich (bisher war unten mehr Leerraum).
+- Dashboard KST, zu wenig Befragungen: hat die Auswahl im Filter weniger als 15 Befragte (Mindestanzahl wie bisher), erscheint
+  mitten auf dem Bericht ein dunkelblaues Feld mit runden Ecken, leicht schräg, mit großem Ausrufezeichen links und dem Text
+  "Zu wenig Befragungen! Es müssen mindestens 15 Befragungen vorhanden sein."; die Grafiken zeigen dann keine Werte (Balken,
+  Tacho, Geschlechtsverteilung, Altersgruppen, Kundentyp, Top 3). Sobald mit oder ohne Filter wieder mindestens 15 Befragte
+  da sind, verschwindet das Feld und die Werte sind wieder da. Das Feld legt ein Makro an (vba.py, Makros aktivieren); ohne
+  Makros bleiben die Grafiken trotzdem leer, und oben steht der orange Hinweis wie bisher.
+- Filter im Dashboard KST: die Kacheln einer Gruppe bleiben beisammen (im Teilbericht HYPO Bankstellen standen 355 und 360
+  bisher abgesetzt unter den übrigen KST).
 - Neu: Notebook Bericht_testen.ipynb im Ordner 04_Pipeline. Es erzeugt den Bericht einer einzelnen Bank aus den Daten des
   letzten Monatslaufs, in wenigen Sekunden: ohne Export, ohne Tibco, ohne Anonymisierung, ohne Mails, ohne Ablage. Der
   Testbericht landet in 04_Pipeline\output\_Test\<Datum_Uhrzeit>\ (Dateiname beginnt mit TEST_), die Monatsberichte bleiben
   unberührt. Nach einer Änderung in qc\ reicht es, Schritt 2 im Notebook erneut auszuführen (kein Kernel-Neustart nötig).
 - Zahlen sind unverändert: alle 29 Testberichte mit Version 12 durchgerechnet und verglichen; geändert sind nur Hilfszellen für
-  die Lage der Beschriftungen im Rechenblatt.
+  die Lage der Beschriftungen im Rechenblatt und (neu) unter 15 Befragten im Dashboard KST die leeren Grafiken.
 
 Ablauf (von Hand):
 1. In Jupyter den Kernel beenden (Kernel > Shut Down) und alle Berichte und Prüfdateien in Excel schließen.
 2. Sichern: Ordner 02_After Sales\99_Archiv\2026-12-03_vor_Filter_kompakt\ anlegen und hineinkopieren:
-   04_Pipeline\qc\excel_dashboard.py, excel_filter.py, excel_bericht.py und excel_trend.py, dazu in einen Unterordner
-   vorlage\ dieselben vier Dateien aus _Vorlage_Studie\04_Pipeline\qc\ und _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt.
-3. Ersetzen: excel_dashboard.py, excel_filter.py, excel_bericht.py und excel_trend.py nach 04_Pipeline\qc\ und nach
+   04_Pipeline\qc\excel_dashboard.py, excel_filter.py, excel_bericht.py, excel_trend.py und vba.py, dazu in einen
+   Unterordner vorlage\ dieselben fünf Dateien aus _Vorlage_Studie\04_Pipeline\qc\ und _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt.
+3. Ersetzen: excel_dashboard.py, excel_filter.py, excel_bericht.py, excel_trend.py und vba.py nach 04_Pipeline\qc\ und nach
    _Vorlage_Studie\04_Pipeline\qc\;
    VORLAGE_VERSION.txt nach _Vorlage_Studie\04_Pipeline\ (Kontrolle: erste Zeile "Vorlage Version 13").
    Bericht_testen.ipynb nach 04_Pipeline\ und nach _Vorlage_Studie\04_Pipeline\ (neben QuickChecks_Pipeline.ipynb).
@@ -89,6 +102,9 @@ Ablauf (von Hand):
    und grau. Trends: unter jedem Punkt drei Zeilen (Monat, Jahr, n=...). Logo nur einmal oben. Ranking: Treppchen
    über "Δ ... PP". Struktur der Befragten: Kacheln höher, Ring größer, Prozente nah am Ring. Eckdaten: drei Zeilen
    nicht fett, mit Abstand oben und unten.
+   Dashboard KST: Häkchen so setzen, dass "Auswahl: n Befragte" unter 15 fällt (z. B. Kundentyp "Studenten" oder eine
+   einzelne kleine KST): das dunkelblaue Feld "Zu wenig Befragungen!" erscheint in der Mitte, die Grafiken sind leer.
+   Häkchen wieder weg: Feld weg, Werte wieder da. Die Datei danach ohne Speichern schließen.
    Dann wie bisher Schritt 11: SMART BI, 34000 von Hand, Entwürfe stichprobenartig prüfen und senden.
 
 Zurück (falls nötig): die Dateien aus 02_After Sales\99_Archiv\2026-12-03_vor_Filter_kompakt\ wieder an ihre Stelle kopieren.

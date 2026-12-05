@@ -145,12 +145,22 @@ class Rechnung:
                 ws.write(12 + i, 4, name[4:])
 
         # Spalte B = BLZ (feste Werte); Spalten C und D = Formeln auf den Datenwürfel (Startwert = ganze Bank)
+        # Spalte C (Auswahl der Filterleiste): unter der Mindestanzahl #NV, dann zeigen die Grafiken im Dashboard KST keine
+        # Werte (Excel zeichnet #NV nicht) und der Hinweis "Zu wenig Befragungen" erscheint (seit 05.12.2026, wie bisher).
+        # n, Zeitraum und Interviewdauer bleiben sichtbar
+        n_c = f"$C${self.zeile['n'] + 1}"
         for name in namen:
             r = self.zeile[name]
             if name in self.vals:
                 ws.write_number(r, 1, self.vals[name])
                 for c in (2, 3):
-                    ws.write_formula(r, c, "=" + self._formel(name, c), None, self.vals[name])
+                    formel = self._formel(name, c)
+                    if c == 2 and name not in ("n", "datum_min", "datum_max", "loi"):
+                        # Altersgruppen und Kundentyp leer statt #NV: Excel schreibt sonst "#NV" an die Balken; die 0 blendet
+                        # das Zahlenformat der Beschriftung im Dashboard KST aus
+                        leer = '""' if name.startswith(("alt_", "typ_")) else "NA()"
+                        formel = f"IF({n_c}<Mind,{leer},{formel})"
+                    ws.write_formula(r, c, "=" + formel, None, self.vals[name])
 
     def _formel(self, name, c):
         """Formel (ohne '=') für Kennzahl `name` in Spalte c (2 = C, 3 = D) aus dem Datenwürfel."""
@@ -287,7 +297,9 @@ class Rechnung:
             blz_n = sum(1 for x in self.rows if x["Kontaktdatum"].year == j and x["Kontaktdatum"].month == mo)
             ws.write_string(r, 0, m_str)
             ws.write_number(r, 1, blz_n)
-            ws.write_formula(r, 2, "=" + self.wf.summe("n", "F1", ("ym", xl_rowcol_to_cell(r, 0, col_abs=True))), None, blz_n)
+            # Verlauf der Befragten im Dashboard KST: unter der Mindestanzahl der Auswahl ebenfalls leer (#NV)
+            ws.write_formula(r, 2, f"=IF($C${self.zeile['n'] + 1}<Mind,NA()," + self.wf.summe("n", "F1", ("ym", xl_rowcol_to_cell(r, 0, col_abs=True))) + ")",
+                             None, blz_n)
             ws.write_string(r, 3, m_str[:4] if i == 0 or m_str.endswith("-01") else "")
             ws.write_string(r, 4, MONAT_KURZ[int(m_str[5:]) - 1])
             # Jahr beim ersten gezeigten Monat und im Jänner

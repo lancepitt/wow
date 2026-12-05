@@ -58,3 +58,8 @@ Version 13: Filter im Dashboard KST kompakt (qc/excel_filter.py): Geschlecht, Al
            mit Abstand; Detailseite mit mehr weißem Rand in den Karten; Siegertreppchen im Ranking über der Spalte Δ;
            Titel GESAMTSCORE und RANKING IN OÖ fett, TOP 3 RANKING (Dashboard KST) fett und mittig; Struktur der Befragten
            mit fetter Überschrift, Kacheln höher (215 statt 180 px), Geschlechter-Ring größer.
+           Danach: Kartentitel und Symbole mit Rand oben wie seitlich (Titelzeile 24 pt, Zeile darunter flacher).
+           Danach: Dashboard KST mit gleichem Rand unten in den Karten; Hinweis "Zu wenig Befragungen!" als dunkelblaues
+           Feld mitten auf dem Dashboard KST, solange die Auswahl im Filter unter der Mindestanzahl liegt (Makro
+           HinweisAktualisieren in qc/vba.py, Namen HinweisText und HinweisFlaeche), Grafiken dann leer (Rechenblatt
+           Spalte C #NV, qc/excel_bericht.py); Kacheln einer Filtergruppe bleiben beisammen (qc/excel_filter.py).

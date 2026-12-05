@@ -373,7 +373,7 @@ def _kpi_diagramm(b, p, feld, breite, gross=False, tiefer=0):
     stoesst = lambda lin, x: f"AND({lin}>={x}-{w_txt:.5f}-{luft:.5f},{lin}<={x}+{luft:.5f})"
     ws.write_formula(r, 5, f"=IF({stoesst(mx, f'({v}-{rand_e:.5f})')},{mx}-{luft:.5f},{v}-{rand_e:.5f})", None, 0)
     ws.write_formula(r + 1, 5, f"=IF({stoesst(mn, f'F{r + 1}')},{mn}-{luft:.5f},F{r + 1})+{abst:.5f}", None, 0)
-    ws.write_formula(r + 2, 5, f'=TEXT({v},"0%")', None, "")
+    ws.write_formula(r + 2, 5, f'=IFERROR(TEXT({v},"0%"),"")', None, "")  # unter der Mindestanzahl (#NV) leer
     ws.write_number(r + 1, 6, y2(oben + dick / 2))
     sc.add_series({"categories": ["Rechnung", r + 1, 5, r + 1, 5], "values": ["Rechnung", r + 1, 6, r + 1, 6], "marker": {"type": "none"},
                    "line": {"none": True}, "y2_axis": True, "x2_axis": True,
@@ -425,6 +425,13 @@ def _tacho(b, p, nps_feld):
     return dc
 
 
+TITEL_PT = 24  # Titelzeile der Karten (32 px); über 21 pt, damit der Filter rechts sie nicht als Kachelzeile nimmt.
+               # Ganze Punkt: Excel für Mac rundet Zeilenhöhen auf ganze Punkt ab (21,75 wird 21)
+KST_UNTEN_PT = 6    # Dashboard KST: letzte Zeile der unteren Karten (8 px statt 23 px)
+KST_BAND1_PT = 2    # Dashboard KST: Zeile k + 6 im oberen Band (3 px statt 23 px)
+ICON_DY = 13   # Symbol oben rechts: Abstand zur Kartenkante wie rechts (Excel für Mac setzt es 1 bis 3 px höher)
+
+
 def _kpi(b, ws, p, k, c0, c1, titel, sub, feld, icon=None, nps_feld=None, nps_titel=None, gross=False):
     F, rc = b.F, b.rc
     kst = p == "K"
@@ -433,22 +440,43 @@ def _kpi(b, ws, p, k, c0, c1, titel, sub, feld, icon=None, nps_feld=None, nps_ti
     breite = X[c1 + 1] - X[c0]
     hoehe = 13 if nps_feld else 8 if gross else 7
     flaeche(ws, k, c0, k + hoehe - 1, c1, F(**weiss))
+    # Dashboard KST: unter dem Balken nur Min/Max (keine Drittel-Zeile), daher letzte Zeile der unteren Karten flacher
+    # (KST_UNTEN_PT statt 17 pt), damit unten so viel Rand bleibt wie an den Seiten
+    unten_px = (round(KST_UNTEN_PT / 0.75) if kst else 23) if hoehe == 7 else 20
     _runde_karte(ws, X[c0], X[c1 + 1], k, k + hoehe - 1, "#FFFFFF", NAVY,
-                 bottom_row_px=23 if hoehe == 7 else 20)  # letzte Zeile 17 pt bzw. Standard 15 pt
-    ws.write(k, c0, titel, F(**weiss, font_size=14 if gross else 11, bold=True, font_color=TEXT, valign="vcenter", indent=2))  # GESAMTSCORE seit 05.12.2026 auch fett
+                 bottom_row_px=unten_px)  # letzte Zeile 17 pt (KST flacher) bzw. Standard 15 pt
+    # Rand oben wie links/rechts/unten (rund 12 px, seit 05.12.2026): Titelzeile TITEL_PT (32 px) hoch, Titel unten
+    # in der Zeile; die Zeile darunter um denselben Betrag flacher, damit alles darunter (Balken, Tacho, Rangtabelle der
+    # Nachbarkarte in denselben Zeilen) genau an seinem Platz bleibt
+    ws.write(k, c0, titel, F(**weiss, font_size=14 if gross else 11, bold=True, font_color=TEXT, valign="bottom", indent=2))
     # Untertitel über zwei Zeilen mittig: sitzt näher am Balken (Vergleichswert darüber liegt tiefer, rechts beim Wert);
     # über die ganze Kartenbreite, sonst schneidet Excel unter Windows "Top Box Ø der Einzelfragen" ab
     ws.merge_range(k + 1, c0, k + 2, c1, sub,
                    F(**weiss, font_size=13 if gross else 10, font_color="#333333", valign="vcenter", indent=2))
     if icon:  # Größe wie im bisherigen Bericht
         breite_icon = ICON_BREITE.get(icon, 30)
-        bild(ws, k, X[c1 + 1] - 10, icon, breite_icon, dy=2, rechts=True, max_hoehe=24)  # Abstand zur Vergleichsmarke
-    diagramm(ws, k + 1, X[c0] + CARD_PAD, _kpi_diagramm(b, p, feld, breite - CARD_PAD * 2, gross, tiefer=8 if nps_feld else 0))
+        bild(ws, k, X[c1 + 1] - 10, icon, breite_icon, dy=ICON_DY, rechts=True, max_hoehe=24)  # Abstand zur Vergleichsmarke
+    # Vorher hatte die Titelzeile keine feste Höhe: Excel machte sie im oberen Band (GESAMTSCORE 14 pt) 18 pt hoch, im
+    # unteren 15 pt. Diagramm an der Titelzeile verankert, um diese alte Höhe tiefer = genau dort, wo es vorher stand
+    alt_pt = 18 if gross else 15
+    diagramm(ws, k, X[c0] + CARD_PAD, _kpi_diagramm(b, p, feld, breite - CARD_PAD * 2, gross, tiefer=8 if nps_feld else 0),
+             dy=round(alt_pt / 0.75))
     mitte = c0 + (c1 - c0 + 1) // 2
     # Zeilen unter Titel bis Ende des Balkens gleich hoch (zusammen wie vorher 5 x 15 pt + 26 pt): keine einzelne hohe Zeile,
     # die rechts in der Filterleiste eine Kachel zu hoch machen würde
-    for i in range(1, 7):
+    # Titelzeile + Zeile darunter zusammen wie vorher (alte Titelzeile + 17 pt); beim oberen Band setzt der letzte Aufruf
+    # (GESAMTSCORE, gross) die Höhen
+    ws.set_row(k, TITEL_PT)
+    ws.set_row(k + 1, alt_pt + 17 - TITEL_PT)
+    for i in range(2, 7):
         ws.set_row(k + i, 17)
+    if kst and hoehe == 7:
+        ws.set_row(k + 6, KST_UNTEN_PT)
+    if kst and gross:
+        # oberes Band im Dashboard KST: Zeile unter dem Balken flacher, damit GESAMTSCORE unten so viel Rand hat wie an den
+        # Seiten; Bank und Beratung (gleiche Zeilen) werden dadurch etwas kürzer, ihr Inhalt rückt mit (Abstand Min/Max zum
+        # NPS-Titel bleibt über 4 px, dort fehlt im KST die Drittel-Zeile)
+        ws.set_row(k + 6, KST_BAND1_PT)
     # Min und Max unter dem Balken stehen im Diagramm (_kpi_diagramm); hier nur noch die Formate für den Tacho
     klein = F(**weiss, font_size=7, font_color="#333333", text_wrap=True, valign="top", indent=2)
     klein_r = F(**weiss, font_size=7, font_color="#333333", text_wrap=True, valign="top", align="right", indent=2)
@@ -471,7 +499,7 @@ def _kpi(b, ws, p, k, c0, c1, titel, sub, feld, icon=None, nps_feld=None, nps_ti
     hz = rc.reserviere(2)
     ws_r = rc.ws
     ws_r.write(hz, 0, f"{p} {nps_feld} Tacho")
-    ws_r.write_formula(hz, 1, f'=TEXT({ref_n},"0")', None, str(_runden(rc.wert(f"{nps_feld}_nps"))))
+    ws_r.write_formula(hz, 1, f'=IFERROR(TEXT({ref_n},"0"),"")', None, str(_runden(rc.wert(f"{nps_feld}_nps"))))
     if kst:
         ws_r.write_formula(hz + 1, 1, f'="{kt.BANK_KURZ}: "&TEXT({rc.ref(nps_feld + "_nps", "D")},"0")', None, "")
     else:
@@ -630,7 +658,7 @@ def _struktur(b, ws, p, S0):
         fm = F(bg_color=TILE, font_size=18, font_color=farbe, align=seite, indent=einzug, valign="vcenter", num_format="0%")
         ws.merge_range(T0 + 4, c0, T0 + 5, c1, "", fm)  # Mitte der Zeilen (100 px) etwa Mitte des Rings (97 px)
         if gname in gl:
-            ws.write_formula(T0 + 4, c0, f"={rc.ref(f'ges_{gname}', p)}", fm, rc.wert(f"ges_{gname}"))
+            ws.write_formula(T0 + 4, c0, f"=IFERROR({rc.ref(f'ges_{gname}', p)},\"\")", fm, rc.wert(f"ges_{gname}"))
     # Kacheln 3 und 4: Balken
     for titel, (c0, c1), namen, praefix, icon in (("Altersgruppen", kachel_spalten[2], b.stats["alter"], "alt", "familie.png"),
                                                   ("Kundentyp", kachel_spalten[3], b.stats["typen"], "typ", "flipchart.png")):
@@ -640,7 +668,8 @@ def _struktur(b, ws, p, S0):
         a0, a1 = rc.zeile[f"{praefix}_{namen[0]}"], rc.zeile[f"{praefix}_{namen[-1]}"]
         bc = wb.add_chart({"type": "bar"})
         bc.add_series({"categories": ["Rechnung", a0, 4, a1, 4], "values": ["Rechnung", a0, spalte, a1, spalte], "fill": {"color": NAVY}, "gap": 60,
-                       "data_labels": {"value": True, "num_format": "0%", "position": "outside_end", "font": {"size": 8}}})
+                       "data_labels": {"value": True, "num_format": "0%;-0%;;" if p == "K" else "0%", "position": "outside_end",
+                                       "font": {"size": 8}}})  # KST: unter der Mindestanzahl leer statt "0%"
         bc.set_legend({"none": True})
         bc.set_y_axis({"reverse": True, "num_font": {"size": 9 if praefix == "alt" else 8}, "line": {"none": True}, "major_tick_mark": "none"})
         bc.set_x_axis({"visible": False, "min": 0, "max": 1, "major_gridlines": {"visible": False}})
@@ -660,7 +689,8 @@ def _ranking(b, ws, p, r):
     weiss = dict(bg_color="white")
     flaeche(ws, r, 19, r + 11, 31, F(**weiss))
     if p == "K":
-        _runde_karte(ws, X[19], X[32], r, r + 11, "#FFFFFF", NAVY, bottom_row_px=23)  # letzte Zeile = letzte Zeile der unteren Karten (17 pt)
+        _runde_karte(ws, X[19], X[32], r, r + 11, "#FFFFFF", NAVY,
+                     bottom_row_px=round(KST_UNTEN_PT / 0.75))  # letzte Zeile = letzte Zeile der unteren Karten (KST flacher)
         # Überschrift fett und mittig über der (mittigen) Rangtabelle (Wunsch 05.12.2026)
         ws.merge_range(r, 19, r + 1, 31, f"TOP 3 RANKING IN {kt.BANK_KURZ} - GESAMTSCORE",
                        F(**weiss, font_size=14, bold=True, font_color="#404040", align="center", valign="vcenter"))
@@ -694,6 +724,25 @@ def _ranking(b, ws, p, r):
         ws.merge_range(rr, 19, rr + 1, 19, f"{nr}.", F(**weiss, bold=True, font_size=18, align="right", valign="vcenter"))
         ws.merge_range(rr, 20, rr + 1, 28, rest, F(**weiss, font_size=13, valign="vcenter", indent=1))
         ws.merge_range(rr, 29, rr + 1, 31, delta, F(**weiss, font_size=12, align="right", valign="vcenter", indent=1))
+
+
+# ---- Hinweis Mindestanzahl ----------------------------------------------------------------------
+def _hinweis_mindestanzahl(b, ws, r_oben, r_unten):
+    """Großer Hinweis mitten auf dem Dashboard KST, solange die Auswahl im Filter weniger als Mind Befragte hat (wie im
+    bisherigen Bericht). Das Feld selbst (dunkelblau, runde Ecken, leicht schräg, Ausrufezeichen links) legt das Makro
+    HinweisAktualisieren in vba.py an und entfernt es wieder; ein Diagramm ließe sich weder drehen noch runden.
+    Hier stehen nur der Text im Rechenblatt (leer, sobald n >= Mind; Name HinweisText) und die Fläche des Dashboards,
+    über der das Feld mittig liegt (Name HinweisFlaeche, ohne Kopf und ohne Filterleiste). Die Grafiken sind unter
+    Mind leer, weil Spalte C im Rechenblatt dann #NV liefert (excel_bericht.py)."""
+    rc = b.rc
+    z = rc.reserviere(1)
+    n_ref = rc.ref("n", "K")
+    rc.ws.write(z, 0, "Hinweis Mindestanzahl (Dashboard KST)")
+    rc.ws.write_formula(z, 2, f'=IF({n_ref}<Mind,"Zu wenig Befragungen!"&CHAR(10)&"Es müssen mindestens "&Mind&'
+                              f'" Befragungen vorhanden sein.","")', None, "")
+    b.wb.define_name("HinweisText", f"=Rechnung!$C${z + 1}")
+    b.wb.define_name("HinweisFlaeche", f"='{ws.get_name()}'!${xl_col_to_name(1)}${r_oben + 1}:"
+                                       f"${xl_col_to_name(LETZTE - 1)}${r_unten + 1}")
 
 
 # ---- Eckdaten ------------------------------------------------------------------------------------
@@ -788,11 +837,11 @@ def _details(b, ws, p, r):
             ws.merge_range(rr, c_von, rr, c_bis, z["label"], F(**kw))
             if nps:
                 nref = rc.ref(z["vgl"] + "_nps", p)
-                ws.write_formula(rr, 13, f"={nref}", F(bg_color="white", font_size=12, align="center", valign="vcenter", num_format="0"), rc.wert(z["vgl"] + "_nps"))
+                ws.write_formula(rr, 13, f'=IFERROR({nref},"")', F(bg_color="white", font_size=12, align="center", valign="vcenter", num_format="0"), rc.wert(z["vgl"] + "_nps"))
             elif not gross:
                 tbn = _tb(z["vgl"])
                 vgl = f"{rc.ref(tbn, 'D')}" if kst else repr(float(oek[z["vgl"]]))
-                ws.write_formula(rr, HELFER, f"=IF({rc.ref(tbn, p)}<{vgl}-Abw,1,0)", None, 0)
+                ws.write_formula(rr, HELFER, f"=IFERROR(IF({rc.ref(tbn, p)}<{vgl}-Abw,1,0),0)", None, 0)
                 ws.conditional_format(rr, c_von, rr, c_bis, {"type": "formula", "criteria": f"=${xl_col_to_name(HELFER)}{rr + 1}=1", "format": rot})
         for g in {z["gruppe"]: z for z in zeilen if z.get("gruppe")}:
             idx = [i for i, z in enumerate(zeilen) if z.get("gruppe") == g]
@@ -891,5 +940,7 @@ def zeichne(b, ws, p):
     ws.print_area(R0, 0, letzte, LETZTE)
     ws.set_h_pagebreaks([D0])
     ws.freeze_panes(3, 0)
+    if kst:
+        _hinweis_mindestanzahl(b, ws, S0, D0 - 1)
     if kst:  # Häkchen-Leiste rechts neben dem Druckbereich (erst jetzt, weil sie die Zeilenhöhen des Dashboards braucht)
         b.rc.wf.filterleiste(ws, F, LETZTE + 1, R0 + 3, b.rc.ref("n", "K"), "Mind")

@@ -385,15 +385,38 @@ class Wuerfel:
         rand_zelle = A(r, c0)
         naechste()
 
+        uebersprungen = []  # hohe Blattzeilen, die kachel_zeile() ausgelassen hat (für platz_fuer_gruppe)
+
         def kachel_zeile():
             """Zeile(n) für eine Kachelreihe: eine Blattzeile unter 15 pt wird mit der folgenden zusammengelegt,
             damit die Kachel nicht flacher als eine Datenschnitt-Schaltfläche wird."""
             r = naechste()
-            while hoehe(r)[0] > 21:  # hohe Blattzeilen (z. B. Min/Max-Zeile der Karten) bleiben frei, sonst wird die Kachel zu hoch
+            while hoehe(r)[0] > 21:  # hohe Blattzeilen (z. B. Titelzeile der Karten) bleiben frei, sonst wird die Kachel zu hoch
+                uebersprungen.append(r)
                 r = naechste()
             if hoehe(r)[0] < 15 and hoehe(r + 1)[0] >= 13 and not hoehe(r + 1)[1]:
                 return r, naechste()
             return r, r
+
+        def platz_fuer_gruppe(reihen):
+            """Überschrift und alle Kachelreihen einer Gruppe sollen ohne Lücke untereinander stehen. Läge dazwischen eine hohe
+            Blattzeile (z. B. die Titelzeile einer Karte links), beginnt die Gruppe erst nach ihr; die übersprungenen
+            Zeilen werden Abstand im Feld. Probelauf ohne zu schreiben, nur der Zeiger wandert."""
+            start = zeiger[0]
+            while True:
+                zeiger[0] = start
+                uebersprungen.clear()
+                kopfzeile = naechste()
+                if hoehe(kopfzeile)[0] > 21:
+                    start = kopfzeile + 1
+                    continue
+                for _ in range(reihen):
+                    kachel_zeile()
+                if not uebersprungen:
+                    break
+                start = uebersprungen[-1] + 1
+            zeiger[0] = start
+            uebersprungen.clear()
 
         from .excel_dashboard import _card_corner
         x_spalte = [sum(LEISTE_BREITEN[:i]) for i in range(len(LEISTE_BREITEN) + 1)]
@@ -484,6 +507,7 @@ class Wuerfel:
                 h, titel, werte = S["h"][k], self.titel[k], self.werte[k]
                 breite = RASTER[k]
                 je_zeile = EINHEITEN // breite
+                platz_fuer_gruppe(-(-len(werte) // je_zeile))
                 r = naechste()
                 zeilen.append(r)
                 kz = [r]  # Zeilen der Kacheln dieser Gruppe (für den Bereich der Zustandszellen)
