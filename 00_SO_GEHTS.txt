@@ -1,17 +1,21 @@
-Stand 03.12.2026: Filter im Dashboard KST kompakt, Kartentitel fett (Vorlage Version 13)
+Stand 05.12.2026: Filter im Dashboard KST kompakt, Kartentitel fett, Bericht breiter (Vorlage Version 13)
 
 Voraussetzung: Die Übergabe vom 03.12.2026 "Abstände" (Vorlage Version 12) ist eingespielt. Ist sie es noch nicht, zuerst die
 Übergaben "Häkchen" (Version 11, im Repository Commit 9ede607) und "Abstände" (Version 12, Commit 68f4d54) einspielen, dann diese.
-Diese Übergabe ersetzt nur zwei Dateien: qc\excel_dashboard.py und qc\excel_filter.py. Neu dazu kommt das Notebook
-Bericht_testen.ipynb. Alles andere bleibt, wie es ist.
-Ist eine frühere Fassung dieser Übergabe (Commit 9d6fc6b oder 5081fde) schon eingespielt: einfach beide Dateien und
-VORLAGE_VERSION.txt erneut ersetzen und das Notebook dazulegen (Schritt 3), die Sicherung aus Schritt 2 nicht überschreiben.
+Diese Übergabe ersetzt nur drei Dateien: qc\excel_dashboard.py, qc\excel_filter.py und (neu seit 05.12.2026)
+qc\excel_bericht.py. Neu dazu kommt das Notebook Bericht_testen.ipynb. Alles andere bleibt, wie es ist.
+Ist eine frühere Fassung dieser Übergabe (Commit 9d6fc6b, 5081fde, 821534c, 862257d oder 7e57480) schon eingespielt: die
+drei Dateien und VORLAGE_VERSION.txt erneut ersetzen und das Notebook dazulegen (Schritt 3). Die Sicherung aus Schritt 2
+nicht überschreiben, nur excel_bericht.py (aus 04_Pipeline\qc\ und aus _Vorlage_Studie\04_Pipeline\qc\) vor dem
+Ersetzen dazukopieren.
 Die Fassung 5081fde zeigt bei neueren xlsxwriter-Versionen (ab 3.3) große Lücken zwischen den Überschriften im Filter
 (Geschlecht, KST ...) und ihren Kacheln; diese Fassung behebt das und läuft mit jeder xlsxwriter-Version gleich. Außerdem
 überlagerten sich bei Bank und Beratung unter dem Balken "Min" und "1. Drittel" bzw. "Max" und "3. Drittel"; behoben in
 excel_dashboard.py. Danach (Stand 862257d): Dashboard und Trends rund 10 % breiter, damit unter Windows nichts mehr
-abgeschnitten wird ("Top Box Ø der Einzelfragen", "Vermögender Privatkunde"). Bei jedem früheren Stand excel_dashboard.py
-erneut ersetzen.
+abgeschnitten wird ("Top Box Ø der Einzelfragen", "Vermögender Privatkunde"). Danach (Stand 7e57480): nochmals breiter,
+und im blauen Eckdaten-Feld des Dashboard KST lief die Zeile "n=... Kund:innen der <Bank> nach einem persönlichen
+Beratungsgespräch" bei langen Banknamen in die Legende rechts; behoben. Bei jedem früheren Stand excel_dashboard.py erneut
+ersetzen.
 
 Was neu ist:
 - Filter rechts im Dashboard KST: Geschlecht, Altersgruppe, Kundentyp und KST stehen zusammen in einem Feld, ohne Leerzeilen
@@ -20,9 +24,21 @@ Was neu ist:
   linksbündig mit gleichem Abstand zum Rand und senkrecht mittig in der Kachel.
 - Karten Bank, Beratung, Servicequalität, Beratungsqualität: Titel fett; "Top Box ..." etwas tiefer, näher am Balken (auch beim
   Gesamtscore); bei Bank und Beratung stehen Min/Max und 1./3. Drittel unter dem Balken etwas tiefer, ohne sich zu überlagern.
-- Dashboard BLZ, Dashboard KST, Trends und Trends KST rund 10 % breiter (Karten und Diagramme wachsen mit, Filter rechts bleibt
-  gleich breit): "Top Box Ø der Einzelfragen" bei Servicequalität und Beratungsqualität und "Vermögender Privatkunde" beim
-  Kundentyp werden unter Windows nicht mehr abgeschnitten.
+- Dashboard BLZ, Dashboard KST, Trends und Trends KST rund 20 % breiter (Karten Bank, Beratung, Servicequalität,
+  Beratungsqualität, Altersgruppen, Kundentyp und die Diagramme wachsen mit, Filter rechts bleibt gleich breit): "Top Box Ø
+  der Einzelfragen" bei Servicequalität und Beratungsqualität und "Vermögender Privatkunde" beim Kundentyp werden unter
+  Windows nicht mehr abgeschnitten.
+- Blaues Eckdaten-Feld im Dashboard KST: die Zeile "n=... Kund:innen der <Bank> nach einem persönlichen Beratungsgespräch"
+  bleibt bei jedem Banknamen im Feld (bei sehr langen Namen etwas kleinere Schrift) und berührt die Legende rechts nicht.
+- Zahl im Balken (z. B. "63%"): liegt der Wert nahe an Min oder Max, lief die gestrichelte Linie durch die Zahl. Die Zahl
+  rückt dann links vor die Linie, auch wenn sich der Wert mit dem Filter ändert.
+- Struktur der Befragten: die vier grauen Kacheln haben rundum einen weißen Rand (wie zwischen den Kacheln).
+- Geschlechtsverteilung: die Prozente stehen näher am Ring.
+- Lange Banknamen: der Titel oben ("BERATUNGSQUALITÄT <BLZ> <Bank>") wird bei sehr langen Namen kleiner, statt in das Logo
+  zu laufen; ebenso die Zeile "n=..." in den Eckdaten (getestet mit einem Namen von 79 Zeichen).
+- Blätter Texte Bank Detraktoren, Texte Beratung Detraktoren und Texte Anmerkungen (excel_bericht.py): die Kommentare sind
+  abwechselnd weiß und hellgrau hinterlegt, damit man auch bei vielen Kommentaren in einem Monat sieht, wo einer aufhört
+  und der nächste beginnt.
 - Neu: Notebook Bericht_testen.ipynb im Ordner 04_Pipeline. Es erzeugt den Bericht einer einzelnen Bank aus den Daten des
   letzten Monatslaufs, in wenigen Sekunden: ohne Export, ohne Tibco, ohne Anonymisierung, ohne Mails, ohne Ablage. Der
   Testbericht landet in 04_Pipeline\output\_Test\<Datum_Uhrzeit>\ (Dateiname beginnt mit TEST_), die Monatsberichte bleiben
@@ -33,9 +49,10 @@ Was neu ist:
 Ablauf (von Hand):
 1. In Jupyter den Kernel beenden (Kernel > Shut Down) und alle Berichte und Prüfdateien in Excel schließen.
 2. Sichern: Ordner 02_After Sales\99_Archiv\2026-12-03_vor_Filter_kompakt\ anlegen und hineinkopieren:
-   04_Pipeline\qc\excel_dashboard.py und excel_filter.py, dazu in einen Unterordner vorlage\ dieselben zwei Dateien aus
-   _Vorlage_Studie\04_Pipeline\qc\ und _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt.
-3. Ersetzen: excel_dashboard.py und excel_filter.py nach 04_Pipeline\qc\ und nach _Vorlage_Studie\04_Pipeline\qc\;
+   04_Pipeline\qc\excel_dashboard.py, excel_filter.py und excel_bericht.py, dazu in einen Unterordner vorlage\ dieselben
+   drei Dateien aus _Vorlage_Studie\04_Pipeline\qc\ und _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt.
+3. Ersetzen: excel_dashboard.py, excel_filter.py und excel_bericht.py nach 04_Pipeline\qc\ und nach
+   _Vorlage_Studie\04_Pipeline\qc\;
    VORLAGE_VERSION.txt nach _Vorlage_Studie\04_Pipeline\ (Kontrolle: erste Zeile "Vorlage Version 13").
    Bericht_testen.ipynb nach 04_Pipeline\ und nach _Vorlage_Studie\04_Pipeline\ (neben QuickChecks_Pipeline.ipynb).
    Nichts sonst in qc\ anfassen (vor allem nicht ablage.py, manifest.py, berichte.py, regeln.py, daten.py).
@@ -51,7 +68,9 @@ Ablauf (von Hand):
    Kachel (auch bei KST). Häkchen bei einer Altersgruppe setzen: "Auswahl: n Befragte" ändert sich; Klick auf die
    Überschrift "Altersgruppe" nimmt es wieder heraus. Teilbericht HYPO Bankstellen: 355 und 360 angehakt. Karten: Titel fett,
    bei Bank und Beratung Min/Max und darunter 1./3. Drittel sauber untereinander, nichts überlagert; "Top Box Ø der
-   Einzelfragen" ganz lesbar, beim Kundentyp "Vermögender Privatkunde" ausgeschrieben.
+   Einzelfragen" ganz lesbar, beim Kundentyp "Vermögender Privatkunde" ausgeschrieben. Eckdaten (blaues Feld unten im
+   Dashboard KST): Zeile "n=... Kund:innen der ..." ganz lesbar, mit Abstand zur Legende rechts. Keine gestrichelte
+   Min/Max-Linie geht durch eine Zahl im Balken. Texte-Blätter: Kommentare abwechselnd weiß und grau.
    Dann wie bisher Schritt 11: SMART BI, 34000 von Hand, Entwürfe stichprobenartig prüfen und senden.
 
 Zurück (falls nötig): die Dateien aus 02_After Sales\99_Archiv\2026-12-03_vor_Filter_kompakt\ wieder an ihre Stelle kopieren.

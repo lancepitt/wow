@@ -1,4 +1,4 @@
-Vorlage Version 13 vom 03.12.2026 (Stand der Pipeline 02_After Sales).
+Vorlage Version 13 vom 05.12.2026 (Stand der Pipeline 02_After Sales).
 Bei jeder Änderung an qc/ in der Vorlage: Version erhöhen und hier eine Zeile ergänzen, was sich geändert hat.
 Version 1: Share-fähig (relative Pfade, Zugang im Benutzerprofil, umfragen.csv, Sperrdatei LAEUFT_GERADE.txt).
 Version 2: Empfängerliste aus RAITEC (qc/empfaenger.py, config/empfaenger_rollen.csv, vornamen_*.txt, anreden_korrektur.csv),
@@ -47,3 +47,9 @@ Version 13: Filter im Dashboard KST kompakt (qc/excel_filter.py): Geschlecht, Al
            Unterkante der Zeichenfläche); Zeichenfläche dort nach unten verlängert, Lage unverändert.
            Dashboard und Trends rund 10 % breiter (Inhaltsspalten 47/46 bzw. 48 px statt 43/42 bzw. 44 px), Untertitel der
            Karten über die ganze Kartenbreite, beim Kundentyp mehr Platz für die Beschriftung.
+           Nochmals breiter (Inhaltsspalten 52/51 bzw. 53 px); Eckdaten im Dashboard KST: Zeile "n=... Kund:innen der <Bank>
+           ..." mit Schriftgröße nach Länge des Banknamens, damit sie im blauen Feld bleibt. Zahl im Balken als eigene
+           Beschriftung: rückt vor eine gestrichelte Min/Max-Linie, statt von ihr durchgestrichen zu werden.
+           Struktur der Befragten: weißer Rand rundum um die grauen Kacheln. Prozente der Geschlechtsverteilung näher am Ring. Titel und Eckdaten-Zeile werden bei langem
+           Banknamen kleiner (statt ins Logo bzw. in die Legende zu laufen). Texte-Blätter (qc/excel_bericht.py):
+           Kommentare abwechselnd weiß und hellgrau hinterlegt.
