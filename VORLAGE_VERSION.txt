@@ -63,3 +63,13 @@ Version 13: Filter im Dashboard KST kompakt (qc/excel_filter.py): Geschlecht, Al
            Feld mitten auf dem Dashboard KST, solange die Auswahl im Filter unter der Mindestanzahl liegt (Makro
            HinweisAktualisieren in qc/vba.py, Namen HinweisText und HinweisFlaeche), Grafiken dann leer (Rechenblatt
            Spalte C #NV, qc/excel_bericht.py); Kacheln einer Filtergruppe bleiben beisammen (qc/excel_filter.py).
+           Danach: Kopf mit Abstand über dem Titel, Logo senkrecht mittig; Texte-Blätter mit weißem Rand links
+           (qc/excel_bericht.py); Ranking in OÖ mittig in der Karte; Legende mit gezeichnetem Dreieck und zwei
+           gestrichelten Strichen statt "¦¦"; Trennstrich über der Detailseite.
+           PDF (qc/pdf_bericht.py): Geschlechter-Ring Frauen links, Männer rechts, Paar mittig; Kopf, Kartentitel (fett),
+           Einzüge, Symbole, Legenden und Prozentwerte ausgerichtet wie in den Excel-Dashboards; Ring mit Verlauf,
+           Tacho mit Mittelstrich, Befragten-Verlauf mit Jahresgruppen, Detailbalken flacher; Balkenzahlen dünn und
+           mittig, Dreiecke leicht auf dem Balken, Kopfzeile der Detailblöcke mit Abstand zum Band.
+           Frauen-Anteil der Geschlechtsverteilung rötlich-violett in PDF und Excel (qc/excel_dashboard.py).
+           Bericht_testen.ipynb schreibt zusätzlich das PDF der RBG OÖ in den Testordner (PDF = True, jede BLZ).
+           Rot-Regel auch für Weiterempfehlung Bank/Beratung (NPS mehr als 5 Punkte unter OÖ bzw. RB), nur der Text rot.

@@ -418,35 +418,38 @@ class Bericht:
         navy = dict(bg_color="#21527A", font_color="white")
         ws.hide_gridlines(2)
         ws.set_tab_color(TAB_TEXTE)
-        ws.set_column(0, 0, 14)
-        ws.set_column(1, 1, 120)
-        # Frage in Zeile 3 über A:B verbunden und umbrochen: eine lange Frage (Anmerkungen) lief sonst über das blaue Band
+        # links eine schmale weiße Randspalte (seit 05.12.2026, vorher begann alles direkt am Fensterrand); Monat in B, Text in C
+        ws.set_column_pixels(0, 0, 18)
+        ws.set_column(1, 1, 14)
+        ws.set_column(2, 2, 120)
+        # Frage in Zeile 3 über B:C verbunden und umbrochen: eine lange Frage (Anmerkungen) lief sonst über das blaue Band
         # hinaus und stand als weiße Schrift auf weißem Grund
         zeichen = len(frage) + len(zusatz)
-        for r, h in enumerate((30, 18, 20 if zeichen <= 130 else 32)):
+        # Titelzeile mit Abstand nach oben (38 statt 30 pt, Titel unten in der Zeile)
+        for r, h in enumerate((38, 18, 20 if zeichen <= 130 else 32)):
             ws.set_row(r, h)
             if r < 2:
-                ws.write_blank(r, 0, None, F(**navy))
                 ws.write_blank(r, 1, None, F(**navy))
-        # Titel im blauen Band über A:B (103 + 845 px); bei langem Banknamen kleinere Schrift, sonst liefe er als weiße
+                ws.write_blank(r, 2, None, F(**navy))
+        # Titel im blauen Band über B:C (103 + 845 px); bei langem Banknamen kleinere Schrift, sonst liefe er als weiße
         # Schrift über das Band hinaus ins Weiße
         titel = f"BERATUNGSQUALITÄT {self.name}"
-        groesse = next((g for g in (20, 19, 18, 17, 16, 15, 14, 13) if textbreite(titel, g) <= 103 + 845 - 6 - 12), 12)
-        ws.write(0, 0, titel, F(**navy, font_size=groesse, valign="vcenter"))
+        groesse = next((g for g in (20, 19, 18, 17, 16, 15, 14, 13) if textbreite(titel, g) <= 103 + 845 - 6 - 12 - 9), 12)
+        ws.write(0, 1, titel, F(**navy, font_size=groesse, valign="bottom", indent=1))
         alle = self.oe["rows"]
         # Zeitraum wie im bisherigen Bericht: ganzer Befragungszeitraum (wie in den Eckdaten), auch wenn Freitexte erst ab texte_ab stehen
         d0 = min(x["Befragungsdatum"] for x in alle)
         d1 = max(x["Befragungsdatum"] for x in alle)
-        ws.write(1, 0, f"TEXTANTWORTEN {d0:%d.%m.%Y} - {d1:%d.%m.%Y} (OHNE DUPLIKATE)", F(**navy, font_size=11, valign="vcenter"))
-        kopf3 = F(**navy, font_size=11, valign="vcenter", text_wrap=True)
-        ws.merge_range(2, 0, 2, 1, "", kopf3)
+        ws.write(1, 1, f"TEXTANTWORTEN {d0:%d.%m.%Y} - {d1:%d.%m.%Y} (OHNE DUPLIKATE)", F(**navy, font_size=11, valign="vcenter", indent=1))
+        kopf3 = F(**navy, font_size=11, valign="vcenter", text_wrap=True, indent=1)
+        ws.merge_range(2, 1, 2, 2, "", kopf3)
         if zusatz:
-            ws.write_rich_string(2, 0, F(font_color="white", bold=True, font_size=11), frage,
+            ws.write_rich_string(2, 1, F(font_color="white", bold=True, font_size=11), frage,
                                  F(font_color="white", font_size=11), zusatz, kopf3)
         else:
-            ws.write(2, 0, frage, F(**navy, bold=True, font_size=11, valign="vcenter", text_wrap=True))
+            ws.write(2, 1, frage, F(**navy, bold=True, font_size=11, valign="vcenter", text_wrap=True, indent=1))
         bed = (lambda r: r[nps_feld] is not None and 0 <= r[nps_feld] <= 6) if nur_detraktoren else (lambda r: True)
-        # Kommentare abwechselnd weiß und hellgrau hinterlegt (über A und B), damit bei vielen Kommentaren in einem Monat
+        # Kommentare abwechselnd weiß und hellgrau hinterlegt (über B und C), damit bei vielen Kommentaren in einem Monat
         # sichtbar ist, wo einer endet und der nächste beginnt
         datum = [F(font_size=11, num_format="mmm. yyyy", valign="top", align="center", **g) for g in ({}, {"bg_color": "#EDEDED"})]
         text = [F(font_size=11, text_wrap=True, valign="top", **g) for g in ({}, {"bg_color": "#EDEDED"})]
@@ -454,11 +457,11 @@ class Bericht:
         for i, (d, t) in enumerate(_eintraege(self.rows, feld, bed, self.cfg.texte_ab), start=3):
             grau = (i - 3) % 2
             if (d.year, d.month) != vorher:  # Monat wie im bisherigen Bericht nur beim ersten Eintrag des Monats
-                ws.write_number(i, 0, _serial(d), datum[grau])
+                ws.write_number(i, 1, _serial(d), datum[grau])
                 vorher = (d.year, d.month)
             elif grau:
-                ws.write_blank(i, 0, None, datum[grau])
-            ws.write_string(i, 1, t, text[grau])
+                ws.write_blank(i, 1, None, datum[grau])
+            ws.write_string(i, 2, t, text[grau])
         ws.set_landscape()
         ws.set_paper(9)
         ws.fit_to_pages(1, 0)

@@ -1,14 +1,21 @@
 Stand 05.12.2026: Filter im Dashboard KST kompakt, Kartentitel fett, Bericht breiter, Feinschliff, Hinweis bei zu wenig
 Befragungen (Vorlage Version 13)
 
+Wichtig zu diesem Stand: Im Repository liegen jetzt nur die Dateien, die sich seit Commit 9fd2bfb geändert haben:
+qc\excel_dashboard.py, qc\excel_bericht.py, qc\pdf_bericht.py (neu im Repository), Bericht_testen.ipynb, VORLAGE_VERSION.txt
+und diese Anleitung. Unverändert seit 9fd2bfb und daher nicht mehr im Repository: qc\excel_filter.py, qc\excel_trend.py und
+qc\vba.py. Ist 9fd2bfb schon eingespielt, in Schritt 3 nur die Dateien aus diesem Stand ersetzen, die drei anderen bleiben,
+wie sie sind. Ist 9fd2bfb noch nicht eingespielt, die drei Dateien aus Commit 9fd2bfb nehmen
+(https://github.com/lancepitt/wow/tree/9fd2bfb) und dann wie unten beschrieben vorgehen.
+
 Voraussetzung: Die Übergabe vom 03.12.2026 "Abstände" (Vorlage Version 12) ist eingespielt. Ist sie es noch nicht, zuerst die
 Übergaben "Häkchen" (Version 11, im Repository Commit 9ede607) und "Abstände" (Version 12, Commit 68f4d54) einspielen, dann diese.
-Diese Übergabe ersetzt nur fünf Dateien: qc\excel_dashboard.py, qc\excel_filter.py und (neu seit 05.12.2026)
-qc\excel_bericht.py, qc\excel_trend.py und qc\vba.py. Neu dazu kommt das Notebook Bericht_testen.ipynb. Alles andere
+Diese Übergabe ersetzt nur sechs Dateien: qc\excel_dashboard.py, qc\excel_filter.py und (neu seit 05.12.2026)
+qc\excel_bericht.py, qc\excel_trend.py, qc\vba.py und qc\pdf_bericht.py. Neu dazu kommt das Notebook Bericht_testen.ipynb. Alles andere
 bleibt, wie es ist.
-Ist eine frühere Fassung dieser Übergabe (Commit 9d6fc6b, 5081fde, 821534c, 862257d, 7e57480, 92fb0c1 oder 30bd1e0)
-schon eingespielt: die fünf Dateien und VORLAGE_VERSION.txt erneut ersetzen und das Notebook dazulegen (Schritt 3). Die
-Sicherung aus Schritt 2 nicht überschreiben, nur excel_bericht.py, excel_trend.py und vba.py (aus 04_Pipeline\qc\ und aus
+Ist eine frühere Fassung dieser Übergabe (Commit 9d6fc6b, 5081fde, 821534c, 862257d, 7e57480, 92fb0c1, 30bd1e0 oder 9fd2bfb)
+schon eingespielt: die sechs Dateien und VORLAGE_VERSION.txt erneut ersetzen und das Notebook dazulegen (Schritt 3). Die
+Sicherung aus Schritt 2 nicht überschreiben, nur excel_bericht.py, excel_trend.py, vba.py und pdf_bericht.py (aus 04_Pipeline\qc\ und aus
 _Vorlage_Studie\04_Pipeline\qc\) vor dem Ersetzen dazukopieren, soweit sie dort noch fehlen.
 Die Fassung 5081fde zeigt bei neueren xlsxwriter-Versionen (ab 3.3) große Lücken zwischen den Überschriften im Filter
 (Geschlecht, KST ...) und ihren Kacheln; diese Fassung behebt das und läuft mit jeder xlsxwriter-Version gleich. Außerdem
@@ -67,19 +74,49 @@ Was neu ist:
   Makros bleiben die Grafiken trotzdem leer, und oben steht der orange Hinweis wie bisher.
 - Filter im Dashboard KST: die Kacheln einer Gruppe bleiben beisammen (im Teilbericht HYPO Bankstellen standen 355 und 360
   bisher abgesetzt unter den übrigen KST).
+- Kopf aller Blätter: über dem Titel "BERATUNGSQUALITÄT ..." etwas Abstand zum oberen Rand; das Raiffeisen-Logo steht
+  senkrecht mittig im blauen Kopf (bisher saß es zu hoch).
+- Blätter Texte ...: links ein schmaler weißer Rand, der blaue Kopf und die Kommentare beginnen nicht mehr direkt am
+  Fensterrand; Titel und Zeilen im Kopf mit etwas Einzug.
+- Ranking in OÖ (Dashboard BLZ): Titel und die beiden Platz-Zeilen stehen wie im bisherigen Bericht mittig in der Karte
+  (bisher alles oben, unten leer); Karte und Siegertreppchen rücken mit.
+- Legende unten rechts: Dreieck und Streuung sind jetzt gezeichnet wie im Diagramm. Die Streuung zeigt zwei senkrechte
+  gestrichelte Striche wie die Min/Max-Linien in den Balken (bisher das Schriftzeichen "¦¦"). Der Kasten ist so hoch wie
+  sein Inhalt.
+- Über dem Titel der Detailseite ("BERATUNGSQUALITÄT ... IM DETAIL") ein hellblauer Trennstrich über die ganze Breite,
+  mit Abstand nach oben und unten (wie im bisherigen Bericht).
+- PDF der RBG OÖ (pdf_bericht.py, für die Banken in BANKEN_MIT_PDF): Geschlechtsverteilung wie im bisherigen Bericht,
+  Frauen-Anteil links, Männer-Anteil rechts im Ring (die Farben waren seitenverkehrt zu den Prozenten), Paar mittig im
+  Ring (saß zu tief und links), Ring etwas schmaler. Dazu sauber ausgerichtet wie die Excel-Dashboards: Kopf mit Abstand
+  über dem Titel und Logo mittig, Kartentitel und Überschriften fett, gleiche Einzüge in allen Karten, Symbole auf Höhe
+  der Titel, NPS-Titel mittig über dem Tacho, Prozente beim Gesamtscore direkt hinter den Balken, Legende bündig unter der
+  Gesamtscore-Karte, auf Seite 2 derselbe Kopf und Legenden mit gleichen Abständen. Die Bausteine sehen jetzt aus wie
+  im Excel-Dashboard: Geschlechter-Ring mit Farbverlauf, größer und mit größerem Paar, Prozente nicht fett; NPS-Tacho mit
+  weißem Mittelstrich bei 0 und Zahl mit Abstand zum Bogen; Befragten-Verlauf mit Achse und Jahresgruppen; Altersgruppen
+  und Kundentyp in gleicher Schrift; Detailseite mit etwas flacheren Balken. Zahlen in den Balken dünn und senkrecht
+  mittig, rote und grüne Dreiecke liegen leicht auf dem Balken (wie die Vergleichsmarke im Excel), auf Seite 2 "Top Box"
+  und "NPS" mit Abstand zum hellblauen Band.
+- Geschlechtsverteilung: Frauen-Anteil (z. B. "44%") in PDF und Excel-Dashboards leicht rötlich-violett wie im bisherigen
+  PDF (vorher grau).
+- Rot geschriebene Items auf der Detailseite: jetzt auch "Weiterempfehlung Bank" und "Weiterempfehlung Beratung", wenn der
+  NPS mehr als 5 Punkte unter dem Vergleichswert liegt (Bankbericht: Raiffeisen OÖ, Dashboard KST: die ganze RB); nur der
+  Text wird rot, die NPS-Zahl daneben bleibt schwarz. Bisher galt die Regel nur für die Top-Box-Items. Die Fußnote nennt das: "(NPS: >-5 Punkte)".
 - Neu: Notebook Bericht_testen.ipynb im Ordner 04_Pipeline. Es erzeugt den Bericht einer einzelnen Bank aus den Daten des
   letzten Monatslaufs, in wenigen Sekunden: ohne Export, ohne Tibco, ohne Anonymisierung, ohne Mails, ohne Ablage. Der
   Testbericht landet in 04_Pipeline\output\_Test\<Datum_Uhrzeit>\ (Dateiname beginnt mit TEST_), die Monatsberichte bleiben
   unberührt. Nach einer Änderung in qc\ reicht es, Schritt 2 im Notebook erneut auszuführen (kein Kernel-Neustart nötig).
+  Seit 05.12.2026 schreibt es zusätzlich den PDF-Bericht der RBG OÖ in denselben Testordner (bei jeder BLZ, Einstellung
+  PDF = True; Dateiname TEST_34000_Bericht_QC_Beratungsqualität_<Monat>.pdf).
 - Zahlen sind unverändert: alle 29 Testberichte mit Version 12 durchgerechnet und verglichen; geändert sind nur Hilfszellen für
   die Lage der Beschriftungen im Rechenblatt und (neu) unter 15 Befragten im Dashboard KST die leeren Grafiken.
 
 Ablauf (von Hand):
 1. In Jupyter den Kernel beenden (Kernel > Shut Down) und alle Berichte und Prüfdateien in Excel schließen.
 2. Sichern: Ordner 02_After Sales\99_Archiv\2026-12-03_vor_Filter_kompakt\ anlegen und hineinkopieren:
-   04_Pipeline\qc\excel_dashboard.py, excel_filter.py, excel_bericht.py, excel_trend.py und vba.py, dazu in einen
-   Unterordner vorlage\ dieselben fünf Dateien aus _Vorlage_Studie\04_Pipeline\qc\ und _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt.
-3. Ersetzen: excel_dashboard.py, excel_filter.py, excel_bericht.py, excel_trend.py und vba.py nach 04_Pipeline\qc\ und nach
+   04_Pipeline\qc\excel_dashboard.py, excel_filter.py, excel_bericht.py, excel_trend.py, vba.py und pdf_bericht.py,
+   dazu in einen Unterordner vorlage\ dieselben sechs Dateien aus _Vorlage_Studie\04_Pipeline\qc\ und _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt.
+3. Ersetzen: excel_dashboard.py, excel_filter.py, excel_bericht.py, excel_trend.py, vba.py und pdf_bericht.py nach
+   04_Pipeline\qc\ und nach
    _Vorlage_Studie\04_Pipeline\qc\;
    VORLAGE_VERSION.txt nach _Vorlage_Studie\04_Pipeline\ (Kontrolle: erste Zeile "Vorlage Version 13").
    Bericht_testen.ipynb nach 04_Pipeline\ und nach _Vorlage_Studie\04_Pipeline\ (neben QuickChecks_Pipeline.ipynb).
@@ -88,7 +125,8 @@ Ablauf (von Hand):
    Checks Beratungsqualität …" mit dem Monat) und im Explorer 04_Pipeline\output\<Monat>\Versand\outlook_angelegt.txt umbenennen
    in outlook_angelegt_alt_2026-12-03_filter_kompakt.txt (sonst legt Schritt 8c keine neuen Entwürfe an).
 5. Zuerst kurz testen: Bericht_testen.ipynb öffnen, BLZ eintragen (z. B. 34010), alle Zellen ausführen. Der Bericht öffnet
-   sich in Excel; dort wie in Schritt 6 prüfen. Für 34000 mit Teilberichten TEILBERICHTE = True setzen.
+   sich in Excel; dort wie in Schritt 6 prüfen. Für 34000 mit Teilberichten TEILBERICHTE = True setzen. Im selben Ordner
+   (output\_Test\<Datum_Uhrzeit>\) liegt auch das PDF; öffnen und ansehen.
    Passt alles: QuickChecks_Pipeline.ipynb öffnen, OUTLOOK_ENTWUERFE = True lassen und von oben ausführen. Schritt 10
    überspringen.
 6. Kurz prüfen: einen Bericht öffnen (Makros aktivieren). Dashboard KST: Filter rechts kompakt, KST etwa auf Höhe der Ranking-
@@ -105,6 +143,10 @@ Ablauf (von Hand):
    Dashboard KST: Häkchen so setzen, dass "Auswahl: n Befragte" unter 15 fällt (z. B. Kundentyp "Studenten" oder eine
    einzelne kleine KST): das dunkelblaue Feld "Zu wenig Befragungen!" erscheint in der Mitte, die Grafiken sind leer.
    Häkchen wieder weg: Feld weg, Werte wieder da. Die Datei danach ohne Speichern schließen.
+   Kopf: Abstand über dem Titel, Logo mittig im blauen Kopf. Texte-Blätter: weißer Rand links. Legende: Dreieck und zwei
+   gestrichelte Striche vor "... Streuung". Trennstrich über der Detailseite. Ranking in OÖ mittig in der Karte.
+   PDF (34000, Ordner output\<Monat>\PDF\): Kartentitel fett, Logo mittig im Kopf, Prozente beim Gesamtscore direkt
+   hinter den Balken, Geschlechter-Ring Frauen links, Männer rechts, NPS-Tacho mit weißem Strich bei 0.
    Dann wie bisher Schritt 11: SMART BI, 34000 von Hand, Entwürfe stichprobenartig prüfen und senden.
 
 Zurück (falls nötig): die Dateien aus 02_After Sales\99_Archiv\2026-12-03_vor_Filter_kompakt\ wieder an ihre Stelle kopieren.

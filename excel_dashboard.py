@@ -246,9 +246,16 @@ def _navy_zeilen(b, ws, r0, r1):
     flaeche(ws, r0, 0, r1, LETZTE, b.F(bg_color=NAVY))
 
 
+NPS_SCHLUESSEL = {"BankWeiterempfehlung": "NPS_Bank", "BeratungWeiterempfehlung": "NPS_Beratung"}
+DETAIL_TITEL_PT = 36  # Titelzeile der Detailseite (vorher 30 pt), Abstand unter dem Trennstrich
+KOPF_OBEN_PT = 38  # Titelzeile ganz oben (vorher 30 pt, Titel klebte am oberen Rand)
+
+
 def _kopf(b, ws, p, r, untertitel, dritte=None, kst_formel=False, satz="K", logo=True):
     F, rc = b.F, b.rc
-    ws.set_row(r, 30)
+    # Kopf ganz oben (mit Logo) mit Abstand über dem Titel (Wunsch 05.12.2026): Titelzeile höher, Titel unten in der Zeile
+    h0 = KOPF_OBEN_PT if logo else 30
+    ws.set_row(r, h0)
     ws.set_row(r + 1, 18)
     ws.set_row(r + 2, 24 if dritte else 6)
     _navy_zeilen(b, ws, r, r + 2)
@@ -256,7 +263,7 @@ def _kopf(b, ws, p, r, untertitel, dritte=None, kst_formel=False, satz="K", logo
     titel = f"BERATUNGSQUALITÄT {b.name}"
     platz = X[LETZTE] - 200 - X[1] - 3 - 12
     groesse = next((g for g in (20, 19, 18, 17, 16, 15, 14, 13) if textbreite(titel, g) <= platz), 12)
-    ws.write(r, 1, titel, F(bg_color=NAVY, font_color="white", font_size=groesse, valign="vcenter"))
+    ws.write(r, 1, titel, F(bg_color=NAVY, font_color="white", font_size=groesse, valign="bottom" if logo else "vcenter"))
     st = F(bg_color=NAVY, font_color="white", font_size=11, valign="vcenter")
     if kst_formel:  # Untertitel folgt dem KST-Filter, z. B. "AUSWERTUNG KOSTENSTELLEN - KST 0, 24"
         ws.write_formula(r + 1, 1, f'="{untertitel} - "&{rc.wf.S[satz]["kst_text"]}', st, f"{untertitel} - {rc.wf.kst_cached(satz)}")
@@ -268,7 +275,9 @@ def _kopf(b, ws, p, r, untertitel, dritte=None, kst_formel=False, satz="K", logo
         ws.write_formula(r + 2, 14, f'=IF({n_ref}<Mind,"Weniger als "&Mind&" Befragte in dieser Auswahl: keine belastbare Auswertung","")',
                          F(bg_color=NAVY, font_color=ORANGE, bold=True, font_size=10, valign="vcenter"), "")
     if logo:  # je Blatt nur einmal ganz oben (wie im bisherigen Bericht), nicht nochmals über der Detailseite
-        bild(ws, r, X[LETZTE] - 200, "logo.png", 190, dy=4)
+        # senkrecht mittig im blauen Kopf (bisher bündig oben, saß zu hoch)
+        kopf_px = (h0 + 18 + (24 if dritte else 6)) / 0.75
+        bild(ws, r, X[LETZTE] - 200, "logo.png", 190, mitte=kopf_px / 2, max_hoehe=kopf_px - 16)
 
 
 # ---- Diagramme -----------------------------------------------------------------------------------
@@ -653,7 +662,8 @@ def _struktur(b, ws, p, S0):
     # Einzug (9 px je Stufe) nach Ringgröße
     einzug_l = max(0, round((X[13] - (xm - ring // 2 - 12)) / 9))
     einzug_r = max(0, round(((xm + ring // 2 + 12) - X[15]) / 9))
-    for gname, c0, c1, farbe, seite, einzug in (("Weiblich", 10, 12, "#7F8797", "right", einzug_l),
+    # Frauen-Anteil leicht rötlich-violett wie im bisherigen PDF (seit 05.12.2026, Wunsch Dennis; vorher grau #7F8797)
+    for gname, c0, c1, farbe, seite, einzug in (("Weiblich", 10, 12, PURPLE, "right", einzug_l),
                                                 ("Männlich", 15, 17, "#4A78B5", "left", einzug_r)):
         fm = F(bg_color=TILE, font_size=18, font_color=farbe, align=seite, indent=einzug, valign="vcenter", num_format="0%")
         ws.merge_range(T0 + 4, c0, T0 + 5, c1, "", fm)  # Mitte der Zeilen (100 px) etwa Mitte des Rings (97 px)
@@ -708,19 +718,21 @@ def _ranking(b, ws, p, r):
         return
     rg = b.ctx["ranking"]
     _runde_karte(ws, X[19], X[32], r, r + 11, "#FFFFFF", NAVY, bottom_row_px=23)
-    ws.merge_range(r, 19, r + 1, 31, f"RANKING IN {kt.GRUPPE_KURZ} - GESAMTSCORE", F(**weiss, font_size=14, bold=True, font_color="#404040", valign="vcenter", indent=1))  # fett seit 05.12.2026
-    # Karte wie im bisherigen Bericht bei rund zwei Dritteln der Kartenbreite, Siegertreppchen rechts darunter
+    # Inhalt senkrecht mittig in der Karte wie im bisherigen Bericht (Wunsch 05.12.2026; vorher alles oben, unten leer):
+    # Titel in Zeilen r+2/r+3 (Mitte rund 1/4 der Kartenhöhe), Platz-Zeilen r+5/r+6 (Mitte) und r+7/r+8 (rund 2/3)
+    ws.merge_range(r + 2, 19, r + 3, 31, f"RANKING IN {kt.GRUPPE_KURZ} - GESAMTSCORE", F(**weiss, font_size=14, bold=True, font_color="#404040", valign="vcenter", indent=2))  # fett seit 05.12.2026
+    # Karte wie im bisherigen Bericht bei rund zwei Dritteln der Kartenbreite, rechts über dem Titel, Siegertreppchen rechts darunter
     karte = X[32] - X[19]  # Lage anteilig an der Kartenbreite (wie zuerst bei 356 bzw. 452 von 536 px)
-    bild(ws, r, X[19] + round(karte * 0.664), "karte.png", 82, dy=4)
+    bild(ws, r, X[19] + round(karte * 0.664), "karte.png", 82, dy=18)
     zeilen = [(rg["rang"], f"Platz von {rg['von']} ausgewerteten Banken", f"Δ {rg['delta']:.1f} PP".replace(".", ",")),
               (rg["cluster_rang"], f"Platz von {rg['cluster_von']} gleichen Cluster-Banken", f"Δ {rg['cluster_delta']:.1f} PP".replace(".", ","))]
     # Siegertreppchen wie im bisherigen Bericht genau über der Spalte Δ: rechts bündig mit dem Δ-Text (rechtsbündig mit
     # Einzug 1, rund 8 bis 9 px vom rechten Rand der Spalte 31), Unterkante wie bisher knapp über der ersten Δ-Zeile.
     # Rechte Kante statt Mitte, weil die Textbreite je nach Excel und Schrift schwankt, die rechte Kante nicht
     groesse = 38
-    bild(ws, r + 1, X[32] - 9, "podest.png", groesse, dy=44 - groesse, rechts=True)
+    bild(ws, r + 3, X[32] - 9, "podest.png", groesse, dy=44 - groesse, rechts=True)
     for i, (nr, rest, delta) in enumerate(zeilen):
-        rr = r + 3 + i * 3
+        rr = r + 5 + i * 2
         ws.merge_range(rr, 19, rr + 1, 19, f"{nr}.", F(**weiss, bold=True, font_size=18, align="right", valign="vcenter"))
         ws.merge_range(rr, 20, rr + 1, 28, rest, F(**weiss, font_size=13, valign="vcenter", indent=1))
         ws.merge_range(rr, 29, rr + 1, 31, delta, F(**weiss, font_size=12, align="right", valign="vcenter", indent=1))
@@ -750,7 +762,11 @@ def _eckdaten(b, ws, p, r):
     F, rc = b.F, b.rc
     kst = p == "K"
     _navy_zeilen(b, ws, r, r + 5)
-    ws.set_row(r + 5, 6)
+    # Trennstrich über der Detailseite wie im bisherigen Bericht (Wunsch 05.12.2026): Unterkante der letzten Eckdaten-Zeile,
+    # hellblau über die ganze Breite; Zeile 12 statt 6 pt für Abstand nach oben, Abstand nach unten über die Titelzeile
+    # der Detailseite (DETAIL_TITEL_PT)
+    ws.set_row(r + 5, 12)
+    flaeche(ws, r + 5, 0, r + 5, LETZTE, F(bg_color=NAVY, bottom=2, bottom_color=MID))
     # Überschrift fett 11 pt, die drei Zeilen darunter normal 10 pt. Abstand Überschrift - Zeilen und Zeilen - Fußzeile
     # (GESCHLECHT ...) über höhere Zeilen mit Text unten bündig (28 statt 20 px), keine zusätzlichen Zeilen
     weiss = dict(bg_color=NAVY, font_color="white", font_size=11, bold=True, valign="vcenter")
@@ -780,15 +796,52 @@ def _eckdaten(b, ws, p, r):
     if kst:  # Fußzeile wie im bisherigen Bericht: "GESCHLECHT Männlich, Weiblich  |  ALTER ...  |  KUNDENTYP ..."
         ws.set_row(r + 4, 21)
         ws.write_formula(r + 4, 1, f"={rc.wf.fuss_text}", sel_fmt, rc.wf.fuss_cached())
-    # Legende
-    box = F(bg_color=NAVY, font_color="white", font_size=11, bold=True, border=1, border_color="white", text_wrap=True, valign="vcenter", indent=1)
-    marker, farbe = ("▼", MID) if kst else ("▼", ORANGE)
+    else:  # Bankbericht ohne Fußzeile: Zeile flach, damit über und unter dem Trennstrich gleich viel Abstand bleibt
+        ws.set_row(r + 4, 6)
+    # Legende im Kasten über drei Zeilen (r+1 bis r+3), beide Zeilen in einer Zelle senkrecht mittig. Dreieck und Streuung
+    # als kleine Bilder links im Einzug, gezeichnet wie im Diagramm (Dreieck) bzw. wie die gestrichelten Min/Max-Linien
+    # (zwei senkrechte gestrichelte Striche, wie im bisherigen Bericht; Wunsch 05.12.2026: "¦¦" als Schriftzeichen sah
+    # anders aus als die Linien). Schrift so klein, dass die zweite Zeile nicht umbricht (sonst stimmt die Lage der Bilder nicht)
     rb = kt.BANK_KURZ if kst else kt.GRUPPE_LANG
     streu = "auswertbaren KST" if kst else f"auswertbaren BLZ in der {kt.GRUPPE_VERBUND}"
-    ws.merge_range(r + 1, 19, r + 3, 31, "", box)
-    ws.write_rich_string(r + 1, 19, F(font_color=farbe, bold=True, font_size=13), marker, F(font_color="white", bold=True, font_size=11), f" ... Ø Wert {rb}\n",
-                         F(font_color="white", bold=True, font_size=11), "¦¦", F(font_color="white", bold=True, font_size=11),
-                         f" ... Streuung: niedrigster/höchster Wert einer {streu}", box)
+    zeile2 = f"... Streuung: niedrigster/höchster Wert einer {streu}"
+    platz = X[32] - X[19] - LEGENDE_EINZUG_PX - 12
+    groesse = next((g for g in (11, 10.5, 10, 9.5, 9) if textbreite_fett(zeile2, g) <= platz), 8.5)
+    box = F(bg_color=NAVY, font_color="white", font_size=groesse, bold=True, border=1, border_color="white", text_wrap=True,
+            valign="vcenter", indent=LEGENDE_EINZUG)
+    ws.merge_range(r + 1, 19, r + 3, 31, f"... Ø Wert {rb}\n{zeile2}", box)
+    hoehe = (21 + 15 + 15) / 0.75   # Zeilen r+1 bis r+3 in px
+    zeile = round(groesse * 96 / 72 * 1.25)  # Zeilenabstand von Arial fett in Excel, rund 18 px bei 11 pt
+    _legende_zeichen(ws, r + 1, X[19] + 12, "dreieck", MID if kst else ORANGE, mitte=hoehe / 2 - zeile / 2)
+    _legende_zeichen(ws, r + 1, X[19] + 12, "streuung", "#D9D9D9", mitte=hoehe / 2 + zeile / 2)
+
+
+LEGENDE_EINZUG = 4       # Einzug der Legendentexte (Platz für die Zeichen links), rund 9 px je Stufe
+LEGENDE_EINZUG_PX = 36
+
+
+def _legende_zeichen(ws, r, x, art, farbe, mitte):
+    """Kleines Bild für die Legende, waagrecht mittig um x+8, senkrecht mittig um `mitte` px ab Zeile r. Vierfach
+    gezeichnet und verkleinert (glatte Kanten). "dreieck": wie die Vergleichsmarke im Balken; "streuung": zwei senkrechte
+    gestrichelte Striche wie die Min/Max-Linien (Strich 3 px, Lücke 2 px, 2 px breit, 6 px Abstand)."""
+    S = 4
+    w, h = (16, 13) if art == "dreieck" else (12, 17)
+    im = Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    if art == "dreieck":
+        d.polygon([(0, 0), (w * S, 0), (w * S / 2, h * S)], fill=farbe)
+    else:
+        for lx in (1, 9):
+            y = 0
+            while y < h:
+                d.rectangle([lx * S, y * S, (lx + 2) * S - 1, min(h, y + 3) * S - 1], fill=farbe)
+                y += 5
+    im = im.resize((w, h), Image.LANCZOS)
+    stream = BytesIO()
+    im.save(stream, format="PNG", dpi=(96, 96))
+    c, dx = _spalte_bei(round(x + 8 - w / 2))
+    ws.insert_image(r, c, f"legende_{art}.png", {"image_data": stream, "x_offset": dx, "y_offset": max(0, round(mitte - h / 2)),
+                                                "object_position": 2})
 
 
 # ---- Details -------------------------------------------------------------------------------------
@@ -800,6 +853,7 @@ def _details(b, ws, p, r):
     ZP = 24
     breite_chart = X[LETZTE] - X[14] - 6
     _kopf(b, ws, p, r, "AUSWERTUNG KOSTENSTELLEN IM DETAIL*" if kst else "BANKERGEBNISSE IM DETAIL*", None, kst_formel=kst, logo=False)
+    ws.set_row(r, DETAIL_TITEL_PT)  # Abstand zwischen Trennstrich und Titel
     r += 3
     rot = wb.add_format({"font_color": "#9C1C1C", "bold": True})
 
@@ -838,6 +892,13 @@ def _details(b, ws, p, r):
             if nps:
                 nref = rc.ref(z["vgl"] + "_nps", p)
                 ws.write_formula(rr, 13, f'=IFERROR({nref},"")', F(bg_color="white", font_size=12, align="center", valign="vcenter", num_format="0"), rc.wert(z["vgl"] + "_nps"))
+                # Weiterempfehlung rot, wenn der NPS mehr als Abw*100 Punkte unter dem Vergleichswert liegt (seit 05.12.2026,
+                # Wunsch Dennis; vorher galt die Regel nur für die Top-Box-Items). Vergleich wie dort: Bank gegen Raiffeisen OÖ,
+                # KST-Auswahl gegen die ganze RB (Spalte D). Nur die Beschriftung wird rot, die NPS-Zahl daneben bleibt
+                # schwarz (Wunsch Dennis 05.12.2026)
+                vgl = rc.ref(z["vgl"] + "_nps", "D") if kst else repr(float(oek[NPS_SCHLUESSEL[z["vgl"]]]["nps"]))
+                ws.write_formula(rr, HELFER, f"=IFERROR(IF({nref}<{vgl}-Abw*100,1,0),0)", None, 0)
+                ws.conditional_format(rr, c_von, rr, c_bis, {"type": "formula", "criteria": f"=${xl_col_to_name(HELFER)}{rr + 1}=1", "format": rot})
             elif not gross:
                 tbn = _tb(z["vgl"])
                 vgl = f"{rc.ref(tbn, 'D')}" if kst else repr(float(oek[z["vgl"]]))
@@ -886,7 +947,7 @@ def _details(b, ws, p, r):
     ws.set_row(r, 22)
     flaeche(ws, r, 0, r, LETZTE, F(bg_color=NAVY))
     ws.write(r, 1, f"* Ergebnisse in Prozent | Ergebnisse auf ganze Zahlen gerundet, daher Rundungsdifferenzen möglich | rot geschriebene Items: "
-                   f"Abweichung vom Ø Wert {bez} >-{b.cfg.abweichung_pp} %-Pkte",
+                   f"Abweichung vom Ø Wert {bez} >-{b.cfg.abweichung_pp} %-Pkte (NPS: >-{b.cfg.abweichung_pp} Punkte)",
              F(bg_color=NAVY, font_color="white", font_size=9, valign="vcenter"))
     if kst:  # wie im bisherigen Bericht: Auswahl unter der Fußnote
         r += 1
