@@ -77,4 +77,6 @@ Version 13: Filter im Dashboard KST kompakt (qc/excel_filter.py): Geschlecht, Al
            PDF Seite 1: Altersgruppen-Balken dicker, Beschriftungen und Prozente mittig zum Balken.
            Detailseite der Excel-Dashboards: Trennstriche laufen unter den Balken bis zum rechten Kartenrand durch,
            Balkenlücke etwas größer (qc/excel_dashboard.py).
+           Trends KST mit Zoom 90 % (qc/excel_bericht.py); Diagrammbeschriftungen in Arial statt Calibri
+           (qc/excel_dashboard.py, qc/excel_trend.py); Strg+A ohne Laufzeitfehler 6 (qc/vba.py, CountLarge).
            Rot-Regel auch für Weiterempfehlung Bank/Beratung (NPS mehr als 5 Punkte unter OÖ bzw. RB), nur der Text rot.

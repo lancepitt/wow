@@ -2,12 +2,13 @@ Stand 06.12.2026: Filter im Dashboard KST kompakt, Kartentitel fett, Bericht bre
 Befragungen (Vorlage Version 13)
 
 Wichtig zu diesem Stand: Im Repository liegen immer nur die Dateien, die sich seit dem letzten Stand geändert haben.
-Jetzt (seit Commit 4c62d06 geändert): qc\excel_dashboard.py, VORLAGE_VERSION.txt und diese Anleitung.
-Ist 4c62d06 schon eingespielt, in Schritt 3 nur diese Dateien ersetzen, alles andere bleibt, wie es ist.
+Jetzt (seit Commit d833a37 geändert): qc\excel_dashboard.py, qc\excel_bericht.py, qc\excel_trend.py, qc\vba.py,
+VORLAGE_VERSION.txt und diese Anleitung.
+Ist d833a37 schon eingespielt, in Schritt 3 nur diese Dateien ersetzen, alles andere bleibt, wie es ist.
 Sonst die übrigen Dateien aus den früheren Ständen nehmen:
   aus Commit 4c62d06: qc\pdf_bericht.py (https://github.com/lancepitt/wow/tree/4c62d06)
-  aus Commit f13be0c: qc\excel_bericht.py, Bericht_testen.ipynb (https://github.com/lancepitt/wow/tree/f13be0c)
-  aus Commit 9fd2bfb: qc\excel_filter.py, qc\excel_trend.py, qc\vba.py (https://github.com/lancepitt/wow/tree/9fd2bfb)
+  aus Commit f13be0c: Bericht_testen.ipynb (https://github.com/lancepitt/wow/tree/f13be0c)
+  aus Commit 9fd2bfb: qc\excel_filter.py (https://github.com/lancepitt/wow/tree/9fd2bfb)
 und dann wie unten beschrieben vorgehen.
 
 Voraussetzung: Die Übergabe vom 03.12.2026 "Abstände" (Vorlage Version 12) ist eingespielt. Ist sie es noch nicht, zuerst die
@@ -109,6 +110,12 @@ Was neu ist:
 - Neu seit 4c62d06: Detailseite in Dashboard BLZ und Dashboard KST, die Trennstriche unter GESAMTBEURTEILUNG (Beratung,
   Service & Betreuung) und zwischen "im Gespräch" und "der Berater / die Beraterin" laufen durch bis zum rechten Rand der
   Karte, auch unter den Balken (in der Lücke zwischen zwei Balken); die Lücke zwischen den Balken ist dafür etwas größer.
+- Neu seit d833a37: Trends KST öffnet mit Zoom 90 %, damit die Filterleiste rechts ganz zu sehen ist. Alle Beschriftungen
+  in den Grafiken (Legenden, Achsen, Zahlen in und an den Balken, Tacho, Titel der Trend-Grafiken) jetzt in Arial wie im
+  bisherigen Bericht; bisher fielen sie auf Calibri zurück, die Zellen waren schon Arial. Strg+A (ganzes Blatt markieren)
+  löst keinen Laufzeitfehler "6" (Überlauf) mehr aus (Makro in vba.py).
+  Liegt der Vergleichswert (z. B. "RB: 58%") so weit links, dass sein Text den Untertitel der Karte fast berührt, rückt nur
+  der Text ein paar Pixel nach rechts; das Dreieck bleibt am Wert.
 - Rot geschriebene Items auf der Detailseite: jetzt auch "Weiterempfehlung Bank" und "Weiterempfehlung Beratung", wenn der
   NPS mehr als 5 Punkte unter dem Vergleichswert liegt (Bankbericht: Raiffeisen OÖ, Dashboard KST: die ganze RB); nur der
   Text wird rot, die NPS-Zahl daneben bleibt schwarz. Bisher galt die Regel nur für die Top-Box-Items. Die Fußnote nennt das: "(NPS: >-5 Punkte)".
@@ -158,6 +165,7 @@ Ablauf (von Hand):
    gestrichelte Striche vor "... Streuung". Trennstrich über der Detailseite. Ranking in OÖ mittig in der Karte.
    Dashboard BLZ und Dashboard KST: beim Scrollen bleiben die oberen Zeilen nicht stehen (keine Fixierung). Detailseite:
    die drei Trennstriche (Beratung zweimal, Service & Betreuung einmal) gehen bis rechts durch, zwischen den Balken.
+   Strg+A auf einem Dashboard: kein Fehlerfenster. Trends KST öffnet mit 90 %, Filterleiste ganz sichtbar.
    PDF (34000, Ordner output\<Monat>\PDF\): Kartentitel fett, Logo mittig im Kopf, Prozente beim Gesamtscore direkt
    hinter den Balken, Geschlechter-Ring Frauen links, Männer rechts, NPS-Tacho mit weißem Strich bei 0. Seite 2:
    Trennstriche auch rechts bei Top Box Min./Max.

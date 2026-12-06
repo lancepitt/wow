@@ -281,7 +281,7 @@ def _kopf(b, ws, p, r, untertitel, dritte=None, kst_formel=False, satz="K", logo
 
 
 # ---- Diagramme -----------------------------------------------------------------------------------
-def _kpi_diagramm(b, p, feld, breite, gross=False, tiefer=0):
+def _kpi_diagramm(b, p, feld, breite, gross=False, tiefer=0, frei_ab=0):
     """Balken 0-100 % mit Vergleichsmarke (Dreieck mit Text) und gestrichelten Linien für Min und Max."""
     wb, rc = b.wb, b.rc
     ws, kst = rc.ws, p == "K"
@@ -327,6 +327,15 @@ def _kpi_diagramm(b, p, feld, breite, gross=False, tiefer=0):
     # (Spalte C Dreieck, Spalte E Text), damit der Abstand zwischen beiden fest ist
     ws.write_number(r + 2, 2, y2(oben + 19))
     ws.write_number(r + 2, 4, y2(oben + 19 - 21))
+    # Text der Vergleichsmarke steht auf Höhe des Untertitels links: käme er ihm näher als bis `frei_ab` (px ab linkem
+    # Diagrammrand), rückt nur der Text so weit nach rechts, das Dreieck bleibt am Wert (seit 06.12.2026, Arial ist breiter
+    # als Calibri). Der Vergleichswert hängt nicht am Filter, daher reicht eine feste Verschiebung
+    vgl_wert = rc.wert(name) if kst else b.oe["k"][feld]
+    vgl_txt = f"{q}: {_runden(vgl_wert * 100)}%"
+    rand_px = (breite - balken_px * (1 + 2 * rest)) / 2
+    links = rand_px + (vgl_wert + rest) / (1 + 2 * rest) * balken_px * (1 + 2 * rest) - textbreite(vgl_txt, 9) / 2
+    schub = round(max(0.0, frei_ab - links) / balken_px, 4)
+    ws.write_formula(r + 2, 12, f"=B{r + 3}+{schub}", None, vgl_wert + schub)
     ws.write_formula(r + 2, 3, f'="{q}: "&TEXT(B{r + 3},"0%")', None, "")
     farbe = MID if kst else ORANGE
     # Balkenwerte in der oberen Kategorie (Zeile r + 1), untere Kategorie (Zeile r) leer
@@ -340,9 +349,9 @@ def _kpi_diagramm(b, p, feld, breite, gross=False, tiefer=0):
                     "major_gridlines": {"visible": False}, "major_tick_mark": "none", "line": {"none": True}})
     bar.set_y_axis({"visible": False})
     sc = wb.add_chart({"type": "scatter", "subtype": "straight"})
-    sc.add_series({"categories": ["Rechnung", r + 2, 1, r + 2, 1], "values": ["Rechnung", r + 2, 4, r + 2, 4], "marker": {"type": "none"},
+    sc.add_series({"categories": ["Rechnung", r + 2, 12, r + 2, 12], "values": ["Rechnung", r + 2, 4, r + 2, 4], "marker": {"type": "none"},
                    "line": {"none": True}, "y2_axis": True, "x2_axis": True,
-                   "data_labels": {"custom": [{"value": f"=Rechnung!$D${r + 3}"}], "position": "above", "font": {"color": farbe, "size": 9, "bold": False}}})
+                   "data_labels": {"custom": [{"value": f"=Rechnung!$D${r + 3}"}], "position": "above", "font": {"name": "Arial", "color": farbe, "size": 9, "bold": False}}})
     sc.add_series({"categories": ["Rechnung", r + 2, 1, r + 2, 1], "values": ["Rechnung", r + 2, 2, r + 2, 2], "marker": {"type": "none"},
                    "line": {"none": True}, "y2_axis": True, "x2_axis": True,
                    "data_labels": {"custom": [{"value": "▼"}], "position": "above", "font": {"color": farbe, "size": 14}}})
@@ -371,7 +380,7 @@ def _kpi_diagramm(b, p, feld, breite, gross=False, tiefer=0):
         sc.add_series({"categories": ["Rechnung", r + i, 9, r + i, 9], "values": ["Rechnung", r + i, 10, r + i, 10], "marker": {"type": "none"},
                        "line": {"none": True}, "y2_axis": True, "x2_axis": True,
                        "data_labels": {"custom": [{"value": f"=Rechnung!$L${r + i + 1}"}], "position": lage,
-                                       "font": {"color": "#333333", "size": 7 if text in ("0", "100") else 8}}})
+                                       "font": {"name": "Arial", "color": "#333333", "size": 7 if text in ("0", "100") else 8}}})
     # Wert im Balken (rechts bündig am Balkenende) als eigener Punkt: liegt eine gestrichelte Min/Max-Linie im Text, rückt der
     # Text links vor die Linie (Werte im Dashboard KST ändern sich mit dem Filter, daher als Formel). Spalte F: Zeile r Zwischen-
     # schritt (Max-Linie), Zeile r + 1 x des Punkts, Zeile r + 2 Text; Spalte G Zeile r + 1 y. Excel setzt "left" rund 7 px links
@@ -387,7 +396,7 @@ def _kpi_diagramm(b, p, feld, breite, gross=False, tiefer=0):
     sc.add_series({"categories": ["Rechnung", r + 1, 5, r + 1, 5], "values": ["Rechnung", r + 1, 6, r + 1, 6], "marker": {"type": "none"},
                    "line": {"none": True}, "y2_axis": True, "x2_axis": True,
                    "data_labels": {"custom": [{"value": f"=Rechnung!$F${r + 3}"}], "position": "left",
-                                   "font": {"color": "white", "size": 15 if gross else 13, "bold": True}}})
+                                   "font": {"name": "Arial", "color": "white", "size": 15 if gross else 13, "bold": True}}})
     ueber = dick * 0.075  # Linien ragen wie bisher knapp (rund 3 px) über und unter den Balken
     for off in (3, 5):  # Streuung: gepunktete Linien bei Min und Max, über die Höhe des Balkens
         for i, px in enumerate((oben + dick + ueber, oben - ueber)):
@@ -404,12 +413,11 @@ def _kpi_diagramm(b, p, feld, breite, gross=False, tiefer=0):
     bar.set_chartarea({"fill": {"none": True}, "border": {"none": True}})
     bar.set_size({"width": breite, "height": hoehe})
     # Lage der Beschriftungen für die Abstandsprüfung (ändert am Diagramm nichts): x in Achseneinheiten, y in px ab Oberkante
-    vgl_txt = f"{q}: {_runden((rc.wert(name) if kst else b.oe['k'][feld]) * 100)}%"
     # Lage von Wert und Linien liest die Prüfung aus dem durchgerechneten Rechenblatt (Zellen in Spalte F bzw. B)
     bar.qc = {"x0": rand * breite, "x1": (1 - rand) * breite, "xmin": -rest, "xmax": 1 + rest,
               "linien": [(("rechnung", z, 1), oben - ueber, oben + dick + ueber) for z in (r + 3, r + 5)], "texte": [
         (("rechnung", r + 1, 5), oben + dick / 2, "left", ("rechnung", r + 2, 5), 15 if gross else 13, True),
-        ((rc.wert(name) if kst else b.oe["k"][feld]), oben - 2, "above", vgl_txt, 9, False)] + [
+        (vgl_wert + schub, oben - 2, "above", vgl_txt, 9, False)] + [
         (x, px, lage, ("Min KST: 100%" if "Min" in text else "Max KST: 100%") if text.startswith("=") else text,
          7 if text in ("0", "100") else 8, False) for x, px, lage, text in texte]}
     return bar
@@ -468,7 +476,9 @@ def _kpi(b, ws, p, k, c0, c1, titel, sub, feld, icon=None, nps_feld=None, nps_ti
     # Vorher hatte die Titelzeile keine feste Höhe: Excel machte sie im oberen Band (GESAMTSCORE 14 pt) 18 pt hoch, im
     # unteren 15 pt. Diagramm an der Titelzeile verankert, um diese alte Höhe tiefer = genau dort, wo es vorher stand
     alt_pt = 18 if gross else 15
-    diagramm(ws, k, X[c0] + CARD_PAD, _kpi_diagramm(b, p, feld, breite - CARD_PAD * 2, gross, tiefer=8 if nps_feld else 0),
+    frei_ab = 3 + 2 * 9 + textbreite(sub, 13 if gross else 10) + 6 - CARD_PAD  # Ende Untertitel (Zellrand, Einzug 2) + 6 px
+    diagramm(ws, k, X[c0] + CARD_PAD, _kpi_diagramm(b, p, feld, breite - CARD_PAD * 2, gross, tiefer=8 if nps_feld else 0,
+                                                    frei_ab=frei_ab),
              dy=round(alt_pt / 0.75))
     mitte = c0 + (c1 - c0 + 1) // 2
     # Zeilen unter Titel bis Ende des Balkens gleich hoch (zusammen wie vorher 5 x 15 pt + 26 pt): keine einzelne hohe Zeile,
@@ -626,11 +636,11 @@ def _struktur(b, ws, p, S0):
         werte = ["Rechnung", rc.monat_start + 1, spalte, rc.monat_ende, spalte]
     ch.add_series({"categories": kat, "values": werte, "line": {"color": NAVY, "width": 2.75}, "marker": {"type": "none"}})
     ch.set_legend({"none": True})
-    ch.set_x_axis({"num_font": {"size": 6, "rotation": 0}, "line": {"color": "#999999"}, "major_tick_mark": "none",
-                   "name": "Zeitpunkt SiCo-Kontakt", "name_font": {"size": 7, "bold": False}})
-    ch.set_y_axis({"num_font": {"size": 7}, "min": 0, "major_unit": _schritt_befragte(b.rows),
+    ch.set_x_axis({"num_font": {"name": "Arial", "size": 6, "rotation": 0}, "line": {"color": "#999999"}, "major_tick_mark": "none",
+                   "name": "Zeitpunkt SiCo-Kontakt", "name_font": {"name": "Arial", "size": 7, "bold": False}})
+    ch.set_y_axis({"num_font": {"name": "Arial", "size": 7}, "min": 0, "major_unit": _schritt_befragte(b.rows),
                    "major_gridlines": {"visible": True, "line": {"color": "#BBBBBB", "width": 0.5}},
-                   "name": "Anzahl Befragte", "name_font": {"size": 7, "bold": False}, "line": {"none": True}})
+                   "name": "Anzahl Befragte", "name_font": {"name": "Arial", "size": 7, "bold": False}, "line": {"none": True}})
     ch.set_chartarea({"fill": {"none": True}, "border": {"none": True}})
     ch.set_plotarea({"fill": {"none": True}})
     ch.set_size({"width": kx[1][1] - kx[1][0] - CARD_PAD * 2, "height": 150 + plus})
@@ -679,9 +689,9 @@ def _struktur(b, ws, p, S0):
         bc = wb.add_chart({"type": "bar"})
         bc.add_series({"categories": ["Rechnung", a0, 4, a1, 4], "values": ["Rechnung", a0, spalte, a1, spalte], "fill": {"color": NAVY}, "gap": 60,
                        "data_labels": {"value": True, "num_format": "0%;-0%;;" if p == "K" else "0%", "position": "outside_end",
-                                       "font": {"size": 8}}})  # KST: unter der Mindestanzahl leer statt "0%"
+                                       "font": {"name": "Arial", "size": 8}}})  # KST: unter der Mindestanzahl leer statt "0%"
         bc.set_legend({"none": True})
-        bc.set_y_axis({"reverse": True, "num_font": {"size": 9 if praefix == "alt" else 8}, "line": {"none": True}, "major_tick_mark": "none"})
+        bc.set_y_axis({"reverse": True, "num_font": {"name": "Arial", "size": 9 if praefix == "alt" else 8}, "line": {"none": True}, "major_tick_mark": "none"})
         bc.set_x_axis({"visible": False, "min": 0, "max": 1, "major_gridlines": {"visible": False}})
         bc.set_chartarea({"fill": {"none": True}, "border": {"none": True}})
         # Altersgruppen: Beschriftung, Balken und Prozente zusammen mittig in der Kachel
@@ -919,11 +929,11 @@ def _details(b, ws, p, r):
         for j, k in enumerate(kat):
             ch.add_series({"name": k, "categories": ["Rechnung", d0, 0, d0 + n - 1, 0], "values": ["Rechnung", d0, 1 + j, d0 + n - 1, 1 + j],
                            "fill": {"color": farben[j]}, "gap": 40,  # Lücke etwas größer (vorher 25), Trennstrich sichtbar
-                           "data_labels": {"value": True, "num_format": '[<0.5]"";0', "font": {"size": 9, "color": "white"}}})
+                           "data_labels": {"value": True, "num_format": '[<0.5]"";0', "font": {"name": "Arial", "size": 9, "color": "white"}}})
         ch.set_y_axis({"reverse": True, "visible": False})
         ch.set_x_axis({"min": 0, "max": 100, "visible": False, "major_gridlines": {"visible": False}})
         anteil = 1 / (n + 1)
-        ch.set_legend({"position": "top", "font": {"size": 8}, "layout": {"x": 0.0, "y": 0.0, "width": 1.0, "height": anteil}})
+        ch.set_legend({"position": "top", "font": {"name": "Arial", "size": 8}, "layout": {"x": 0.0, "y": 0.0, "width": 1.0, "height": anteil}})
         ch.set_plotarea({"layout": {"x": 0.0, "y": anteil, "width": 1.0, "height": 1 - anteil}, "fill": {"none": True}})
         ch.set_chartarea({"fill": {"none": True}, "border": {"none": True}})
         ch.set_size({"width": breite_chart - CARD_PAD * 2 - 14, "height": ZP * (n + 1)})
