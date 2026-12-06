@@ -72,5 +72,5 @@ Version 13: Filter im Dashboard KST kompakt (qc/excel_filter.py): Geschlecht, Al
            mittig, Dreiecke leicht auf dem Balken, Kopfzeile der Detailblöcke mit Abstand zum Band.
            Frauen-Anteil der Geschlechtsverteilung rötlich-violett in PDF und Excel (qc/excel_dashboard.py).
            Bericht_testen.ipynb schreibt zusätzlich das PDF der RBG OÖ in den Testordner (PDF = True, jede BLZ).
-           Danach (06.12.2026): Dashboard KST ohne fixierte Kopfzeilen wie im bisherigen Bericht.
+           Danach (06.12.2026): Dashboard KST und Dashboard BLZ ohne fixierte Kopfzeilen wie im bisherigen Bericht.
            Rot-Regel auch für Weiterempfehlung Bank/Beratung (NPS mehr als 5 Punkte unter OÖ bzw. RB), nur der Text rot.
