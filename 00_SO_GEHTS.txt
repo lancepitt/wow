@@ -2,10 +2,11 @@ Stand 06.12.2026: Filter im Dashboard KST kompakt, Kartentitel fett, Bericht bre
 Befragungen (Vorlage Version 13)
 
 Wichtig zu diesem Stand: Im Repository liegen immer nur die Dateien, die sich seit dem letzten Stand geändert haben.
-Jetzt (seit Commit 8b231a5 geändert): qc\excel_dashboard.py, VORLAGE_VERSION.txt und diese Anleitung.
-Ist 8b231a5 oder f13be0c schon eingespielt, in Schritt 3 nur diese Dateien ersetzen, alles andere bleibt, wie es ist.
+Jetzt (seit Commit 65fd8bf geändert): qc\pdf_bericht.py, VORLAGE_VERSION.txt und diese Anleitung.
+Ist 65fd8bf schon eingespielt, in Schritt 3 nur diese Dateien ersetzen, alles andere bleibt, wie es ist.
 Sonst die übrigen Dateien aus den früheren Ständen nehmen:
-  aus Commit f13be0c: qc\excel_bericht.py, qc\pdf_bericht.py, Bericht_testen.ipynb (https://github.com/lancepitt/wow/tree/f13be0c)
+  aus Commit 65fd8bf: qc\excel_dashboard.py (https://github.com/lancepitt/wow/tree/65fd8bf)
+  aus Commit f13be0c: qc\excel_bericht.py, Bericht_testen.ipynb (https://github.com/lancepitt/wow/tree/f13be0c)
   aus Commit 9fd2bfb: qc\excel_filter.py, qc\excel_trend.py, qc\vba.py (https://github.com/lancepitt/wow/tree/9fd2bfb)
 und dann wie unten beschrieben vorgehen.
 
@@ -101,6 +102,8 @@ Was neu ist:
   PDF (vorher grau).
 - Neu seit f13be0c: Dashboard KST und Dashboard BLZ ohne fixierte Kopfzeilen (wie im bisherigen Bericht), die ganze Seite
   scrollt (8b231a5 nahm die Fixierung nur im Dashboard KST heraus).
+- Neu seit 65fd8bf: PDF Seite 2, die Trennstriche unter GESAMTBEURTEILUNG (Beratung, Service & Betreuung) und zwischen
+  "im Gespräch" und "der Berater / die Beraterin" gehen rechts unter Top Box Min./Max. weiter, wie im bisherigen PDF.
 - Rot geschriebene Items auf der Detailseite: jetzt auch "Weiterempfehlung Bank" und "Weiterempfehlung Beratung", wenn der
   NPS mehr als 5 Punkte unter dem Vergleichswert liegt (Bankbericht: Raiffeisen OÖ, Dashboard KST: die ganze RB); nur der
   Text wird rot, die NPS-Zahl daneben bleibt schwarz. Bisher galt die Regel nur für die Top-Box-Items. Die Fußnote nennt das: "(NPS: >-5 Punkte)".
@@ -150,7 +153,8 @@ Ablauf (von Hand):
    gestrichelte Striche vor "... Streuung". Trennstrich über der Detailseite. Ranking in OÖ mittig in der Karte.
    Dashboard BLZ und Dashboard KST: beim Scrollen bleiben die oberen Zeilen nicht stehen (keine Fixierung).
    PDF (34000, Ordner output\<Monat>\PDF\): Kartentitel fett, Logo mittig im Kopf, Prozente beim Gesamtscore direkt
-   hinter den Balken, Geschlechter-Ring Frauen links, Männer rechts, NPS-Tacho mit weißem Strich bei 0.
+   hinter den Balken, Geschlechter-Ring Frauen links, Männer rechts, NPS-Tacho mit weißem Strich bei 0. Seite 2:
+   Trennstriche auch rechts bei Top Box Min./Max.
    Dann wie bisher Schritt 11: SMART BI, 34000 von Hand, Entwürfe stichprobenartig prüfen und senden.
 
 Zurück (falls nötig): die Dateien aus 02_After Sales\99_Archiv\2026-12-03_vor_Filter_kompakt\ wieder an ihre Stelle kopieren.
