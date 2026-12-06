@@ -245,11 +245,14 @@ def _struktur(s, ctx):
         oben, unten = ky0 + KACHEL_TITEL + 16, ky1 - 10
         dz = (unten - oben) / len(zeilen)
         hb = min(dz * 0.55, 15)
+        if feld == "Altersgruppe":  # Altersgruppen-Balken rund 50 % dicker (seit 06.12.2026, Wunsch Dennis)
+            hb = min(dz * 0.7, 22.5)
+        # Beschriftung und Prozent optisch mittig zum Balken (va="ziffern": nach Großbuchstaben-/Ziffernhöhe)
         for i, (n, a) in enumerate(zeilen):
             yy = oben + dz * (i + 0.5)
-            s.text(lx - 7, yy, n, g, "black", ha="right")
+            s.text(lx - 7, yy, n, g, "black", ha="right", va="ziffern")
             s.rect(lx, yy - hb / 2, lx + max(voll * a, 1.5), yy + hb / 2, NAVY, z=3)
-            s.text(lx + max(voll * a, 1.5) + 5, yy, f"{_pz(a)}%", g, "black")
+            s.text(lx + max(voll * a, 1.5) + 5, yy, f"{_pz(a)}%", g, "black", va="ziffern")
 
 
 KACHEL_TITEL = 20  # Mitte der Kacheltitel unter dem oberen Kachelrand
@@ -401,11 +404,12 @@ def _gesamt(s, ctx, x0, y0, x1, y1):
         breite = c1 - lx - 24
         oben, unten = y0 + 275, y1 - 8
         dz = (unten - oben) / max(len(zeilen), 1)  # beide Spalten über dieselbe Höhe wie im bisherigen Bericht
+        hb = 19 if feld == "Altersgruppe" else 10  # Altersgruppen fast doppelt so dick (seit 06.12.2026, Wunsch Dennis)
         for i, (n, _, g) in enumerate(zeilen):
             yy = oben + dz * (i + 0.5)
-            s.text(lx - 6, yy, n, gr, "#202020", ha="right")
-            s.rect(lx, yy - 5, lx + breite * g, yy + 5, NAVY, z=3)
-            s.text(lx + breite * g + 5, yy, f"{_pz(g)}%", gr, "#202020")
+            s.text(lx - 6, yy, n, gr, "#202020", ha="right", va="ziffern")
+            s.rect(lx, yy - hb / 2, lx + breite * g, yy + hb / 2, NAVY, z=3)
+            s.text(lx + breite * g + 5, yy, f"{_pz(g)}%", gr, "#202020", va="ziffern")
 
 
 def _eckdaten(s, ctx, gruppe, links, rechts):

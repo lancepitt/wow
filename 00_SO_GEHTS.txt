@@ -2,8 +2,8 @@ Stand 06.12.2026: Filter im Dashboard KST kompakt, Kartentitel fett, Bericht bre
 Befragungen (Vorlage Version 13)
 
 Wichtig zu diesem Stand: Im Repository liegen immer nur die Dateien, die sich seit dem letzten Stand geändert haben.
-Jetzt (seit Commit 65fd8bf geändert): qc\pdf_bericht.py, VORLAGE_VERSION.txt und diese Anleitung.
-Ist 65fd8bf schon eingespielt, in Schritt 3 nur diese Dateien ersetzen, alles andere bleibt, wie es ist.
+Jetzt (seit Commit 8303b25 geändert): qc\pdf_bericht.py, VORLAGE_VERSION.txt und diese Anleitung.
+Ist 8303b25 oder 65fd8bf schon eingespielt, in Schritt 3 nur diese Dateien ersetzen, alles andere bleibt, wie es ist.
 Sonst die übrigen Dateien aus den früheren Ständen nehmen:
   aus Commit 65fd8bf: qc\excel_dashboard.py (https://github.com/lancepitt/wow/tree/65fd8bf)
   aus Commit f13be0c: qc\excel_bericht.py, Bericht_testen.ipynb (https://github.com/lancepitt/wow/tree/f13be0c)
@@ -104,6 +104,8 @@ Was neu ist:
   scrollt (8b231a5 nahm die Fixierung nur im Dashboard KST heraus).
 - Neu seit 65fd8bf: PDF Seite 2, die Trennstriche unter GESAMTBEURTEILUNG (Beratung, Service & Betreuung) und zwischen
   "im Gespräch" und "der Berater / die Beraterin" gehen rechts unter Top Box Min./Max. weiter, wie im bisherigen PDF.
+- Neu seit 8303b25: PDF Seite 1, Balken der Altersgruppen dicker (Kachel rund 50 %, beim Gesamtscore fast doppelt),
+  Beschriftungen und Prozente bei Altersgruppen und Kundentyp senkrecht mittig zum Balken.
 - Rot geschriebene Items auf der Detailseite: jetzt auch "Weiterempfehlung Bank" und "Weiterempfehlung Beratung", wenn der
   NPS mehr als 5 Punkte unter dem Vergleichswert liegt (Bankbericht: Raiffeisen OÖ, Dashboard KST: die ganze RB); nur der
   Text wird rot, die NPS-Zahl daneben bleibt schwarz. Bisher galt die Regel nur für die Top-Box-Items. Die Fußnote nennt das: "(NPS: >-5 Punkte)".
