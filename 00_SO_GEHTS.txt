@@ -2,10 +2,10 @@ Stand 06.12.2026: Filter im Dashboard KST kompakt, Kartentitel fett, Bericht bre
 Befragungen (Vorlage Version 13)
 
 Wichtig zu diesem Stand: Im Repository liegen immer nur die Dateien, die sich seit dem letzten Stand geändert haben.
-Jetzt (seit Commit 8303b25 geändert): qc\pdf_bericht.py, VORLAGE_VERSION.txt und diese Anleitung.
-Ist 8303b25 oder 65fd8bf schon eingespielt, in Schritt 3 nur diese Dateien ersetzen, alles andere bleibt, wie es ist.
+Jetzt (seit Commit 4c62d06 geändert): qc\excel_dashboard.py, VORLAGE_VERSION.txt und diese Anleitung.
+Ist 4c62d06 schon eingespielt, in Schritt 3 nur diese Dateien ersetzen, alles andere bleibt, wie es ist.
 Sonst die übrigen Dateien aus den früheren Ständen nehmen:
-  aus Commit 65fd8bf: qc\excel_dashboard.py (https://github.com/lancepitt/wow/tree/65fd8bf)
+  aus Commit 4c62d06: qc\pdf_bericht.py (https://github.com/lancepitt/wow/tree/4c62d06)
   aus Commit f13be0c: qc\excel_bericht.py, Bericht_testen.ipynb (https://github.com/lancepitt/wow/tree/f13be0c)
   aus Commit 9fd2bfb: qc\excel_filter.py, qc\excel_trend.py, qc\vba.py (https://github.com/lancepitt/wow/tree/9fd2bfb)
 und dann wie unten beschrieben vorgehen.
@@ -106,6 +106,9 @@ Was neu ist:
   "im Gespräch" und "der Berater / die Beraterin" gehen rechts unter Top Box Min./Max. weiter, wie im bisherigen PDF.
 - Neu seit 8303b25: PDF Seite 1, Balken der Altersgruppen dicker (Kachel rund 50 %, beim Gesamtscore fast doppelt),
   Beschriftungen und Prozente bei Altersgruppen und Kundentyp senkrecht mittig zum Balken.
+- Neu seit 4c62d06: Detailseite in Dashboard BLZ und Dashboard KST, die Trennstriche unter GESAMTBEURTEILUNG (Beratung,
+  Service & Betreuung) und zwischen "im Gespräch" und "der Berater / die Beraterin" laufen durch bis zum rechten Rand der
+  Karte, auch unter den Balken (in der Lücke zwischen zwei Balken); die Lücke zwischen den Balken ist dafür etwas größer.
 - Rot geschriebene Items auf der Detailseite: jetzt auch "Weiterempfehlung Bank" und "Weiterempfehlung Beratung", wenn der
   NPS mehr als 5 Punkte unter dem Vergleichswert liegt (Bankbericht: Raiffeisen OÖ, Dashboard KST: die ganze RB); nur der
   Text wird rot, die NPS-Zahl daneben bleibt schwarz. Bisher galt die Regel nur für die Top-Box-Items. Die Fußnote nennt das: "(NPS: >-5 Punkte)".
@@ -153,7 +156,8 @@ Ablauf (von Hand):
    Häkchen wieder weg: Feld weg, Werte wieder da. Die Datei danach ohne Speichern schließen.
    Kopf: Abstand über dem Titel, Logo mittig im blauen Kopf. Texte-Blätter: weißer Rand links. Legende: Dreieck und zwei
    gestrichelte Striche vor "... Streuung". Trennstrich über der Detailseite. Ranking in OÖ mittig in der Karte.
-   Dashboard BLZ und Dashboard KST: beim Scrollen bleiben die oberen Zeilen nicht stehen (keine Fixierung).
+   Dashboard BLZ und Dashboard KST: beim Scrollen bleiben die oberen Zeilen nicht stehen (keine Fixierung). Detailseite:
+   die drei Trennstriche (Beratung zweimal, Service & Betreuung einmal) gehen bis rechts durch, zwischen den Balken.
    PDF (34000, Ordner output\<Monat>\PDF\): Kartentitel fett, Logo mittig im Kopf, Prozente beim Gesamtscore direkt
    hinter den Balken, Geschlechter-Ring Frauen links, Männer rechts, NPS-Tacho mit weißem Strich bei 0. Seite 2:
    Trennstriche auch rechts bei Top Box Min./Max.
