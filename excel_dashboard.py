@@ -1000,7 +1000,8 @@ def zeichne(b, ws, p):
     ws.fit_to_pages(1, 0)
     ws.print_area(R0, 0, letzte, LETZTE)
     ws.set_h_pagebreaks([D0])
-    ws.freeze_panes(3, 0)
+    if not kst:  # Dashboard KST ohne fixierte Kopfzeilen wie im bisherigen Bericht (seit 06.12.2026, Wunsch Dennis)
+        ws.freeze_panes(3, 0)
     if kst:
         _hinweis_mindestanzahl(b, ws, S0, D0 - 1)
     if kst:  # Häkchen-Leiste rechts neben dem Druckbereich (erst jetzt, weil sie die Zeilenhöhen des Dashboards braucht)

@@ -1,12 +1,13 @@
-Stand 05.12.2026: Filter im Dashboard KST kompakt, Kartentitel fett, Bericht breiter, Feinschliff, Hinweis bei zu wenig
+Stand 06.12.2026: Filter im Dashboard KST kompakt, Kartentitel fett, Bericht breiter, Feinschliff, Hinweis bei zu wenig
 Befragungen (Vorlage Version 13)
 
-Wichtig zu diesem Stand: Im Repository liegen jetzt nur die Dateien, die sich seit Commit 9fd2bfb geändert haben:
-qc\excel_dashboard.py, qc\excel_bericht.py, qc\pdf_bericht.py (neu im Repository), Bericht_testen.ipynb, VORLAGE_VERSION.txt
-und diese Anleitung. Unverändert seit 9fd2bfb und daher nicht mehr im Repository: qc\excel_filter.py, qc\excel_trend.py und
-qc\vba.py. Ist 9fd2bfb schon eingespielt, in Schritt 3 nur die Dateien aus diesem Stand ersetzen, die drei anderen bleiben,
-wie sie sind. Ist 9fd2bfb noch nicht eingespielt, die drei Dateien aus Commit 9fd2bfb nehmen
-(https://github.com/lancepitt/wow/tree/9fd2bfb) und dann wie unten beschrieben vorgehen.
+Wichtig zu diesem Stand: Im Repository liegen immer nur die Dateien, die sich seit dem letzten Stand geändert haben.
+Jetzt (seit Commit f13be0c geändert): qc\excel_dashboard.py, VORLAGE_VERSION.txt und diese Anleitung.
+Ist f13be0c schon eingespielt, in Schritt 3 nur diese Dateien ersetzen, alles andere bleibt, wie es ist.
+Sonst die übrigen Dateien aus den früheren Ständen nehmen:
+  aus Commit f13be0c: qc\excel_bericht.py, qc\pdf_bericht.py, Bericht_testen.ipynb (https://github.com/lancepitt/wow/tree/f13be0c)
+  aus Commit 9fd2bfb: qc\excel_filter.py, qc\excel_trend.py, qc\vba.py (https://github.com/lancepitt/wow/tree/9fd2bfb)
+und dann wie unten beschrieben vorgehen.
 
 Voraussetzung: Die Übergabe vom 03.12.2026 "Abstände" (Vorlage Version 12) ist eingespielt. Ist sie es noch nicht, zuerst die
 Übergaben "Häkchen" (Version 11, im Repository Commit 9ede607) und "Abstände" (Version 12, Commit 68f4d54) einspielen, dann diese.
@@ -98,6 +99,8 @@ Was neu ist:
   und "NPS" mit Abstand zum hellblauen Band.
 - Geschlechtsverteilung: Frauen-Anteil (z. B. "44%") in PDF und Excel-Dashboards leicht rötlich-violett wie im bisherigen
   PDF (vorher grau).
+- Neu seit f13be0c: Dashboard KST ohne fixierte Kopfzeilen (wie im bisherigen Bericht), die ganze Seite scrollt. Dashboard
+  BLZ unverändert.
 - Rot geschriebene Items auf der Detailseite: jetzt auch "Weiterempfehlung Bank" und "Weiterempfehlung Beratung", wenn der
   NPS mehr als 5 Punkte unter dem Vergleichswert liegt (Bankbericht: Raiffeisen OÖ, Dashboard KST: die ganze RB); nur der
   Text wird rot, die NPS-Zahl daneben bleibt schwarz. Bisher galt die Regel nur für die Top-Box-Items. Die Fußnote nennt das: "(NPS: >-5 Punkte)".
@@ -145,6 +148,7 @@ Ablauf (von Hand):
    Häkchen wieder weg: Feld weg, Werte wieder da. Die Datei danach ohne Speichern schließen.
    Kopf: Abstand über dem Titel, Logo mittig im blauen Kopf. Texte-Blätter: weißer Rand links. Legende: Dreieck und zwei
    gestrichelte Striche vor "... Streuung". Trennstrich über der Detailseite. Ranking in OÖ mittig in der Karte.
+   Dashboard KST: beim Scrollen bleiben die oberen Zeilen nicht stehen (keine Fixierung).
    PDF (34000, Ordner output\<Monat>\PDF\): Kartentitel fett, Logo mittig im Kopf, Prozente beim Gesamtscore direkt
    hinter den Balken, Geschlechter-Ring Frauen links, Männer rechts, NPS-Tacho mit weißem Strich bei 0.
    Dann wie bisher Schritt 11: SMART BI, 34000 von Hand, Entwürfe stichprobenartig prüfen und senden.
