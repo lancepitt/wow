@@ -1,175 +1,33 @@
-Stand 06.12.2026: Filter im Dashboard KST kompakt, Kartentitel fett, Bericht breiter, Feinschliff, Hinweis bei zu wenig
-Befragungen (Vorlage Version 13)
+Stand 08.12.2026: Prüfdatei der Anonymisierung mit Originaltext (Vorlage Version 14)
 
-Wichtig zu diesem Stand: Im Repository liegen immer nur die Dateien, die sich seit dem letzten Stand geändert haben.
-Jetzt (seit Commit d833a37 geändert): qc\excel_dashboard.py, qc\excel_bericht.py, qc\excel_trend.py, qc\vba.py,
-VORLAGE_VERSION.txt und diese Anleitung.
-Ist d833a37 schon eingespielt, in Schritt 3 nur diese Dateien ersetzen, alles andere bleibt, wie es ist.
-Sonst die übrigen Dateien aus den früheren Ständen nehmen:
-  aus Commit 4c62d06: qc\pdf_bericht.py (https://github.com/lancepitt/wow/tree/4c62d06)
-  aus Commit f13be0c: Bericht_testen.ipynb (https://github.com/lancepitt/wow/tree/f13be0c)
-  aus Commit 9fd2bfb: qc\excel_filter.py (https://github.com/lancepitt/wow/tree/9fd2bfb)
-und dann wie unten beschrieben vorgehen.
-
-Voraussetzung: Die Übergabe vom 03.12.2026 "Abstände" (Vorlage Version 12) ist eingespielt. Ist sie es noch nicht, zuerst die
-Übergaben "Häkchen" (Version 11, im Repository Commit 9ede607) und "Abstände" (Version 12, Commit 68f4d54) einspielen, dann diese.
-Diese Übergabe ersetzt nur sechs Dateien: qc\excel_dashboard.py, qc\excel_filter.py und (neu seit 05.12.2026)
-qc\excel_bericht.py, qc\excel_trend.py, qc\vba.py und qc\pdf_bericht.py. Neu dazu kommt das Notebook Bericht_testen.ipynb. Alles andere
-bleibt, wie es ist.
-Ist eine frühere Fassung dieser Übergabe (Commit 9d6fc6b, 5081fde, 821534c, 862257d, 7e57480, 92fb0c1, 30bd1e0 oder 9fd2bfb)
-schon eingespielt: die sechs Dateien und VORLAGE_VERSION.txt erneut ersetzen und das Notebook dazulegen (Schritt 3). Die
-Sicherung aus Schritt 2 nicht überschreiben, nur excel_bericht.py, excel_trend.py, vba.py und pdf_bericht.py (aus 04_Pipeline\qc\ und aus
-_Vorlage_Studie\04_Pipeline\qc\) vor dem Ersetzen dazukopieren, soweit sie dort noch fehlen.
-Die Fassung 5081fde zeigt bei neueren xlsxwriter-Versionen (ab 3.3) große Lücken zwischen den Überschriften im Filter
-(Geschlecht, KST ...) und ihren Kacheln; diese Fassung behebt das und läuft mit jeder xlsxwriter-Version gleich. Außerdem
-überlagerten sich bei Bank und Beratung unter dem Balken "Min" und "1. Drittel" bzw. "Max" und "3. Drittel"; behoben in
-excel_dashboard.py. Danach (Stand 862257d): Dashboard und Trends rund 10 % breiter, damit unter Windows nichts mehr
-abgeschnitten wird ("Top Box Ø der Einzelfragen", "Vermögender Privatkunde"). Danach (Stand 7e57480): nochmals breiter,
-und im blauen Eckdaten-Feld des Dashboard KST lief die Zeile "n=... Kund:innen der <Bank> nach einem persönlichen
-Beratungsgespräch" bei langen Banknamen in die Legende rechts; behoben. Bei jedem früheren Stand excel_dashboard.py erneut
-ersetzen.
+Voraussetzung: Vorlage Version 13 ist eingespielt (erste Zeile von _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt).
+Geändert ist nur eine Datei: qc\anonymisierung.py.
 
 Was neu ist:
-- Filter rechts im Dashboard KST: Geschlecht, Altersgruppe, Kundentyp und KST stehen zusammen in einem Feld, ohne Leerzeilen
-  dazwischen. Der Filter ist damit nicht mehr in die Länge gezogen, KST steht weiter oben. Der Zeitraum bleibt ein eigenes Feld.
-- Kacheln mit Häkchen (auch in Trends KST): mehr Abstand nebeneinander, Häkchen etwas größer; Häkchen und Text stehen
-  linksbündig mit gleichem Abstand zum Rand und senkrecht mittig in der Kachel.
-- Karten Bank, Beratung, Servicequalität, Beratungsqualität: Titel fett; "Top Box ..." etwas tiefer, näher am Balken (auch beim
-  Gesamtscore); bei Bank und Beratung stehen Min/Max und 1./3. Drittel unter dem Balken etwas tiefer, ohne sich zu überlagern.
-- Dashboard BLZ, Dashboard KST, Trends und Trends KST rund 20 % breiter (Karten Bank, Beratung, Servicequalität,
-  Beratungsqualität, Altersgruppen, Kundentyp und die Diagramme wachsen mit, Filter rechts bleibt gleich breit): "Top Box Ø
-  der Einzelfragen" bei Servicequalität und Beratungsqualität und "Vermögender Privatkunde" beim Kundentyp werden unter
-  Windows nicht mehr abgeschnitten.
-- Blaues Eckdaten-Feld im Dashboard KST: die Zeile "n=... Kund:innen der <Bank> nach einem persönlichen Beratungsgespräch"
-  bleibt bei jedem Banknamen im Feld (bei sehr langen Namen etwas kleinere Schrift) und berührt die Legende rechts nicht.
-- Zahl im Balken (z. B. "63%"): liegt der Wert nahe an Min oder Max, lief die gestrichelte Linie durch die Zahl. Die Zahl
-  rückt dann links vor die Linie, auch wenn sich der Wert mit dem Filter ändert.
-- Struktur der Befragten: die vier grauen Kacheln haben rundum einen weißen Rand (wie zwischen den Kacheln).
-- Geschlechtsverteilung: die Prozente stehen näher am Ring.
-- Lange Banknamen: der Titel oben ("BERATUNGSQUALITÄT <BLZ> <Bank>") wird bei sehr langen Namen kleiner, statt in das Logo
-  zu laufen; ebenso die Zeile "n=..." in den Eckdaten (getestet mit einem Namen von 79 Zeichen).
-- Blätter Texte Bank Detraktoren, Texte Beratung Detraktoren und Texte Anmerkungen (excel_bericht.py): die Kommentare sind
-  abwechselnd weiß und hellgrau hinterlegt, damit man auch bei vielen Kommentaren in einem Monat sieht, wo einer aufhört
-  und der nächste beginnt.
-- Texte-Blätter öffnen in der Normalansicht (bisher Seitenlayout); die Druckeinstellungen bleiben. Der Titel oben wird bei
-  sehr langen Banknamen kleiner und bleibt im blauen Kopf.
-- Trends und Trends KST: die Beschriftung unter jedem Punkt steht immer in eigenen Zeilen, z. B. "Mai", "2026", "n=82"
-  (bisher passten kurze Monate wie "Jän 2026" in eine Zeile, lange wurden umbrochen).
-- Dashboard: das Raiffeisen-Logo steht nur noch einmal ganz oben (nicht mehr zusätzlich im Kopf der Detailseite).
-- Eckdaten im Dashboard KST: "Eckdaten zur Studie / OÖ Vergleichsdaten:" bleibt fett, die drei Zeilen darunter sind
-  normal und etwas kleiner; Abstand zwischen Überschrift und den drei Zeilen und vor der Zeile "GESCHLECHT ...".
-- Detailseite: die weißen Karten haben unten und rechts etwa doppelt so viel weißen Rand.
-- Ranking: das Siegertreppchen steht wie im bisherigen Bericht genau über den Werten "Δ ... PP" und schließt rechts mit
-  ihnen ab.
-- Titel GESAMTSCORE (Dashboard BLZ und KST) und "RANKING IN OÖ - GESAMTSCORE" (Dashboard BLZ) fett; im Dashboard KST
-  "TOP 3 RANKING IN RB - GESAMTSCORE" fett und mittig über der Rangtabelle.
-- Struktur der Befragten: Überschrift fett; die vier grauen Kacheln etwas höher, dadurch Geschlechter-Ring größer und
-  die Diagramme (Befragte, Altersgruppen, Kundentyp) höher.
-- Karten Bank, Beratung, Servicequalität, Beratungsqualität und Gesamtscore: Titel und Symbol stehen etwas tiefer, mit
-  ungefähr so viel Rand zur oberen Kante wie zu den Seiten (vorher klebten sie fast am oberen Rand). Der Inhalt darunter
-  bleibt, wo er war.
-- Dashboard KST: auch unten in den Karten so viel Rand wie oben und seitlich (bisher war unten mehr Leerraum).
-- Dashboard KST, zu wenig Befragungen: hat die Auswahl im Filter weniger als 15 Befragte (Mindestanzahl wie bisher), erscheint
-  mitten auf dem Bericht ein dunkelblaues Feld mit runden Ecken, leicht schräg, mit großem Ausrufezeichen links und dem Text
-  "Zu wenig Befragungen! Es müssen mindestens 15 Befragungen vorhanden sein."; die Grafiken zeigen dann keine Werte (Balken,
-  Tacho, Geschlechtsverteilung, Altersgruppen, Kundentyp, Top 3). Sobald mit oder ohne Filter wieder mindestens 15 Befragte
-  da sind, verschwindet das Feld und die Werte sind wieder da. Das Feld legt ein Makro an (vba.py, Makros aktivieren); ohne
-  Makros bleiben die Grafiken trotzdem leer, und oben steht der orange Hinweis wie bisher.
-- Filter im Dashboard KST: die Kacheln einer Gruppe bleiben beisammen (im Teilbericht HYPO Bankstellen standen 355 und 360
-  bisher abgesetzt unter den übrigen KST).
-- Kopf aller Blätter: über dem Titel "BERATUNGSQUALITÄT ..." etwas Abstand zum oberen Rand; das Raiffeisen-Logo steht
-  senkrecht mittig im blauen Kopf (bisher saß es zu hoch).
-- Blätter Texte ...: links ein schmaler weißer Rand, der blaue Kopf und die Kommentare beginnen nicht mehr direkt am
-  Fensterrand; Titel und Zeilen im Kopf mit etwas Einzug.
-- Ranking in OÖ (Dashboard BLZ): Titel und die beiden Platz-Zeilen stehen wie im bisherigen Bericht mittig in der Karte
-  (bisher alles oben, unten leer); Karte und Siegertreppchen rücken mit.
-- Legende unten rechts: Dreieck und Streuung sind jetzt gezeichnet wie im Diagramm. Die Streuung zeigt zwei senkrechte
-  gestrichelte Striche wie die Min/Max-Linien in den Balken (bisher das Schriftzeichen "¦¦"). Der Kasten ist so hoch wie
-  sein Inhalt.
-- Über dem Titel der Detailseite ("BERATUNGSQUALITÄT ... IM DETAIL") ein hellblauer Trennstrich über die ganze Breite,
-  mit Abstand nach oben und unten (wie im bisherigen Bericht).
-- PDF der RBG OÖ (pdf_bericht.py, für die Banken in BANKEN_MIT_PDF): Geschlechtsverteilung wie im bisherigen Bericht,
-  Frauen-Anteil links, Männer-Anteil rechts im Ring (die Farben waren seitenverkehrt zu den Prozenten), Paar mittig im
-  Ring (saß zu tief und links), Ring etwas schmaler. Dazu sauber ausgerichtet wie die Excel-Dashboards: Kopf mit Abstand
-  über dem Titel und Logo mittig, Kartentitel und Überschriften fett, gleiche Einzüge in allen Karten, Symbole auf Höhe
-  der Titel, NPS-Titel mittig über dem Tacho, Prozente beim Gesamtscore direkt hinter den Balken, Legende bündig unter der
-  Gesamtscore-Karte, auf Seite 2 derselbe Kopf und Legenden mit gleichen Abständen. Die Bausteine sehen jetzt aus wie
-  im Excel-Dashboard: Geschlechter-Ring mit Farbverlauf, größer und mit größerem Paar, Prozente nicht fett; NPS-Tacho mit
-  weißem Mittelstrich bei 0 und Zahl mit Abstand zum Bogen; Befragten-Verlauf mit Achse und Jahresgruppen; Altersgruppen
-  und Kundentyp in gleicher Schrift; Detailseite mit etwas flacheren Balken. Zahlen in den Balken dünn und senkrecht
-  mittig, rote und grüne Dreiecke liegen leicht auf dem Balken (wie die Vergleichsmarke im Excel), auf Seite 2 "Top Box"
-  und "NPS" mit Abstand zum hellblauen Band.
-- Geschlechtsverteilung: Frauen-Anteil (z. B. "44%") in PDF und Excel-Dashboards leicht rötlich-violett wie im bisherigen
-  PDF (vorher grau).
-- Neu seit f13be0c: Dashboard KST und Dashboard BLZ ohne fixierte Kopfzeilen (wie im bisherigen Bericht), die ganze Seite
-  scrollt (8b231a5 nahm die Fixierung nur im Dashboard KST heraus).
-- Neu seit 65fd8bf: PDF Seite 2, die Trennstriche unter GESAMTBEURTEILUNG (Beratung, Service & Betreuung) und zwischen
-  "im Gespräch" und "der Berater / die Beraterin" gehen rechts unter Top Box Min./Max. weiter, wie im bisherigen PDF.
-- Neu seit 8303b25: PDF Seite 1, Balken der Altersgruppen dicker (Kachel rund 50 %, beim Gesamtscore fast doppelt),
-  Beschriftungen und Prozente bei Altersgruppen und Kundentyp senkrecht mittig zum Balken.
-- Neu seit 4c62d06: Detailseite in Dashboard BLZ und Dashboard KST, die Trennstriche unter GESAMTBEURTEILUNG (Beratung,
-  Service & Betreuung) und zwischen "im Gespräch" und "der Berater / die Beraterin" laufen durch bis zum rechten Rand der
-  Karte, auch unter den Balken (in der Lücke zwischen zwei Balken); die Lücke zwischen den Balken ist dafür etwas größer.
-- Neu seit d833a37: Trends KST öffnet mit Zoom 90 %, damit die Filterleiste rechts ganz zu sehen ist. Alle Beschriftungen
-  in den Grafiken (Legenden, Achsen, Zahlen in und an den Balken, Tacho, Titel der Trend-Grafiken) jetzt in Arial wie im
-  bisherigen Bericht; bisher fielen sie auf Calibri zurück, die Zellen waren schon Arial. Strg+A (ganzes Blatt markieren)
-  löst keinen Laufzeitfehler "6" (Überlauf) mehr aus (Makro in vba.py).
-  Liegt der Vergleichswert (z. B. "RB: 58%") so weit links, dass sein Text den Untertitel der Karte fast berührt, rückt nur
-  der Text ein paar Pixel nach rechts; das Dreieck bleibt am Wert.
-- Rot geschriebene Items auf der Detailseite: jetzt auch "Weiterempfehlung Bank" und "Weiterempfehlung Beratung", wenn der
-  NPS mehr als 5 Punkte unter dem Vergleichswert liegt (Bankbericht: Raiffeisen OÖ, Dashboard KST: die ganze RB); nur der
-  Text wird rot, die NPS-Zahl daneben bleibt schwarz. Bisher galt die Regel nur für die Top-Box-Items. Die Fußnote nennt das: "(NPS: >-5 Punkte)".
-- Neu: Notebook Bericht_testen.ipynb im Ordner 04_Pipeline. Es erzeugt den Bericht einer einzelnen Bank aus den Daten des
-  letzten Monatslaufs, in wenigen Sekunden: ohne Export, ohne Tibco, ohne Anonymisierung, ohne Mails, ohne Ablage. Der
-  Testbericht landet in 04_Pipeline\output\_Test\<Datum_Uhrzeit>\ (Dateiname beginnt mit TEST_), die Monatsberichte bleiben
-  unberührt. Nach einer Änderung in qc\ reicht es, Schritt 2 im Notebook erneut auszuführen (kein Kernel-Neustart nötig).
-  Seit 05.12.2026 schreibt es zusätzlich den PDF-Bericht der RBG OÖ in denselben Testordner (bei jeder BLZ, Einstellung
-  PDF = True; Dateiname TEST_34000_Bericht_QC_Beratungsqualität_<Monat>.pdf).
-- Zahlen sind unverändert: alle 29 Testberichte mit Version 12 durchgerechnet und verglichen; geändert sind nur Hilfszellen für
-  die Lage der Beschriftungen im Rechenblatt und (neu) unter 15 Befragten im Dashboard KST die leeren Grafiken.
+- Die Prüfdatei data\anonymisierung\pruefung\freigabe_<Umfrage>.xlsx hat eine Spalte mehr:
+  A Nr | B Antwort-ID | C Spalte | D Originaltext (nur lesen) | E Text (bei Bedarf hier korrigieren) | F Hinweis | G geprüft (x)
+- In D steht der Text, wie die Kundin oder der Kunde ihn geschrieben hat (grau). In E steht der anonymisierte Text.
+  So lässt sich prüfen, ob zu viel ersetzt wurde. Wurde ein Wort zu Unrecht ersetzt: in E wieder einsetzen.
+- Übernommen wird nur Spalte E. Was in D steht oder dort geändert wird, zählt nicht.
+- Ältere Prüfdateien ohne Spalte D werden weiter gelesen. Liegt beim Einspielen noch eine offene Prüfdatei, bekommt sie
+  beim nächsten Lauf von Schritt 3 die Spalte D; Korrekturen und x bleiben erhalten.
+- Datenschutz: Die Prüfdatei (und ihre Kopien in pruefung\erledigt\) enthält damit Texte vor der Anonymisierung. Sie liegt
+  wie der LimeSurvey-Rohexport in data\ und ist nur für das Auswertungsteam bestimmt. Nicht weitergeben, nicht per Mail.
 
 Ablauf (von Hand):
-1. In Jupyter den Kernel beenden (Kernel > Shut Down) und alle Berichte und Prüfdateien in Excel schließen.
-2. Sichern: Ordner 02_After Sales\99_Archiv\2026-12-03_vor_Filter_kompakt\ anlegen und hineinkopieren:
-   04_Pipeline\qc\excel_dashboard.py, excel_filter.py, excel_bericht.py, excel_trend.py, vba.py und pdf_bericht.py,
-   dazu in einen Unterordner vorlage\ dieselben sechs Dateien aus _Vorlage_Studie\04_Pipeline\qc\ und _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt.
-3. Ersetzen: excel_dashboard.py, excel_filter.py, excel_bericht.py, excel_trend.py, vba.py und pdf_bericht.py nach
-   04_Pipeline\qc\ und nach
-   _Vorlage_Studie\04_Pipeline\qc\;
-   VORLAGE_VERSION.txt nach _Vorlage_Studie\04_Pipeline\ (Kontrolle: erste Zeile "Vorlage Version 13").
-   Bericht_testen.ipynb nach 04_Pipeline\ und nach _Vorlage_Studie\04_Pipeline\ (neben QuickChecks_Pipeline.ipynb).
+1. In Jupyter den Kernel beenden (Kernel > Shut Down) und alle Prüfdateien in Excel schließen.
+2. Sichern: Ordner 02_After Sales\99_Archiv\2026-12-08_vor_Originaltext\ anlegen und hineinkopieren:
+   04_Pipeline\qc\anonymisierung.py, dazu in einen Unterordner vorlage\ die Datei
+   _Vorlage_Studie\04_Pipeline\qc\anonymisierung.py und _Vorlage_Studie\04_Pipeline\VORLAGE_VERSION.txt.
+3. Ersetzen: anonymisierung.py nach 04_Pipeline\qc\ und nach _Vorlage_Studie\04_Pipeline\qc\;
+   VORLAGE_VERSION.txt nach _Vorlage_Studie\04_Pipeline\ (Kontrolle: erste Zeile "Vorlage Version 14").
    Nichts sonst in qc\ anfassen (vor allem nicht ablage.py, manifest.py, berichte.py, regeln.py, daten.py).
-4. Sind für den Monat schon Entwürfe in Outlook: im Ordner Entwürfe löschen (Betreff "Auswertung BLZ … Kundenbefragung Quick
-   Checks Beratungsqualität …" mit dem Monat) und im Explorer 04_Pipeline\output\<Monat>\Versand\outlook_angelegt.txt umbenennen
-   in outlook_angelegt_alt_2026-12-03_filter_kompakt.txt (sonst legt Schritt 8c keine neuen Entwürfe an).
-5. Zuerst kurz testen: Bericht_testen.ipynb öffnen, BLZ eintragen (z. B. 34010), alle Zellen ausführen. Der Bericht öffnet
-   sich in Excel; dort wie in Schritt 6 prüfen. Für 34000 mit Teilberichten TEILBERICHTE = True setzen. Im selben Ordner
-   (output\_Test\<Datum_Uhrzeit>\) liegt auch das PDF; öffnen und ansehen.
-   Passt alles: QuickChecks_Pipeline.ipynb öffnen, OUTLOOK_ENTWUERFE = True lassen und von oben ausführen. Schritt 10
-   überspringen.
-6. Kurz prüfen: einen Bericht öffnen (Makros aktivieren). Dashboard KST: Filter rechts kompakt, KST etwa auf Höhe der Ranking-
-   Karte, Kacheln direkt unter ihrer Überschrift (keine Lücken), Kacheln überlappen nicht, Häkchen und Text mittig in der
-   Kachel (auch bei KST). Häkchen bei einer Altersgruppe setzen: "Auswahl: n Befragte" ändert sich; Klick auf die
-   Überschrift "Altersgruppe" nimmt es wieder heraus. Teilbericht HYPO Bankstellen: 355 und 360 angehakt. Karten: Titel fett,
-   bei Bank und Beratung Min/Max und darunter 1./3. Drittel sauber untereinander, nichts überlagert; "Top Box Ø der
-   Einzelfragen" ganz lesbar, beim Kundentyp "Vermögender Privatkunde" ausgeschrieben. Eckdaten (blaues Feld unten im
-   Dashboard KST): Zeile "n=... Kund:innen der ..." ganz lesbar, mit Abstand zur Legende rechts. Keine gestrichelte
-   Min/Max-Linie geht durch eine Zahl im Balken. Texte-Blätter: öffnen in der Normalansicht, Kommentare abwechselnd weiß
-   und grau. Trends: unter jedem Punkt drei Zeilen (Monat, Jahr, n=...). Logo nur einmal oben. Ranking: Treppchen
-   über "Δ ... PP". Struktur der Befragten: Kacheln höher, Ring größer, Prozente nah am Ring. Eckdaten: drei Zeilen
-   nicht fett, mit Abstand oben und unten.
-   Dashboard KST: Häkchen so setzen, dass "Auswahl: n Befragte" unter 15 fällt (z. B. Kundentyp "Studenten" oder eine
-   einzelne kleine KST): das dunkelblaue Feld "Zu wenig Befragungen!" erscheint in der Mitte, die Grafiken sind leer.
-   Häkchen wieder weg: Feld weg, Werte wieder da. Die Datei danach ohne Speichern schließen.
-   Kopf: Abstand über dem Titel, Logo mittig im blauen Kopf. Texte-Blätter: weißer Rand links. Legende: Dreieck und zwei
-   gestrichelte Striche vor "... Streuung". Trennstrich über der Detailseite. Ranking in OÖ mittig in der Karte.
-   Dashboard BLZ und Dashboard KST: beim Scrollen bleiben die oberen Zeilen nicht stehen (keine Fixierung). Detailseite:
-   die drei Trennstriche (Beratung zweimal, Service & Betreuung einmal) gehen bis rechts durch, zwischen den Balken.
-   Strg+A auf einem Dashboard: kein Fehlerfenster. Trends KST öffnet mit 90 %, Filterleiste ganz sichtbar.
-   PDF (34000, Ordner output\<Monat>\PDF\): Kartentitel fett, Logo mittig im Kopf, Prozente beim Gesamtscore direkt
-   hinter den Balken, Geschlechter-Ring Frauen links, Männer rechts, NPS-Tacho mit weißem Strich bei 0. Seite 2:
-   Trennstriche auch rechts bei Top Box Min./Max.
-   Dann wie bisher Schritt 11: SMART BI, 34000 von Hand, Entwürfe stichprobenartig prüfen und senden.
+4. QuickChecks_Pipeline.ipynb öffnen und wie gewohnt ausführen.
 
-Zurück (falls nötig): die Dateien aus 02_After Sales\99_Archiv\2026-12-03_vor_Filter_kompakt\ wieder an ihre Stelle kopieren.
-Bericht_testen.ipynb kann dabei bleiben (es ändert nichts am Monatslauf).
+Kurz prüfen nach Schritt 3 (nur wenn neue Texte da sind):
+- Prüfdatei öffnen: Spalte D heißt "Originaltext (nur lesen)" und ist grau gefüllt, Spalte E enthält den anonymisierten
+  Text, Spalte G das Auswahlfeld x.
+- Blatt Anleitung: Schritt 2 nennt den Vergleich mit "Originaltext".
+- Nach der Freigabe (Schritt 3b) steht im Bestand der Text aus Spalte E.
+
+Zurück (falls nötig): die Dateien aus 02_After Sales\99_Archiv\2026-12-08_vor_Originaltext\ wieder an ihre Stelle kopieren.

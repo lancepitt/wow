@@ -1,4 +1,4 @@
-Vorlage Version 13 vom 05.12.2026 (Stand der Pipeline 02_After Sales).
+Vorlage Version 14 vom 08.12.2026 (Stand der Pipeline 02_After Sales).
 Bei jeder Änderung an qc/ in der Vorlage: Version erhöhen und hier eine Zeile ergänzen, was sich geändert hat.
 Version 1: Share-fähig (relative Pfade, Zugang im Benutzerprofil, umfragen.csv, Sperrdatei LAEUFT_GERADE.txt).
 Version 2: Empfängerliste aus RAITEC (qc/empfaenger.py, config/empfaenger_rollen.csv, vornamen_*.txt, anreden_korrektur.csv),
@@ -80,3 +80,6 @@ Version 13: Filter im Dashboard KST kompakt (qc/excel_filter.py): Geschlecht, Al
            Trends KST mit Zoom 90 % (qc/excel_bericht.py); Diagrammbeschriftungen in Arial statt Calibri
            (qc/excel_dashboard.py, qc/excel_trend.py); Strg+A ohne Laufzeitfehler 6 (qc/vba.py, CountLarge).
            Rot-Regel auch für Weiterempfehlung Bank/Beratung (NPS mehr als 5 Punkte unter OÖ bzw. RB), nur der Text rot.
+Version 14: Prüfdatei der Anonymisierung mit Spalte D "Originaltext (nur lesen)": Text vor der Anonymisierung neben dem
+           anonymisierten Text (jetzt Spalte E), damit sich prüfen lässt, ob zu viel ersetzt wurde (qc/anonymisierung.py).
+           Übernommen wird nur Spalte E. Ältere Prüfdateien ohne Spalte D werden weiter gelesen.
