@@ -1,0 +1,48 @@
+Stand 08.12.2026: Datum deutsch in einstellungen.csv, zwei nicht mehr genutzte Dateien aus qc\
+
+Voraussetzung: Die Übergabe "Originaltext" vom 08.12.2026 ist eingespielt (die Prüfdatei der Anonymisierung hat die
+Spalte D "Originaltext").
+Geändert sind zwei Dateien: qc\steuerung.py und config\einstellungen.csv. Zwei Dateien kommen ins Archiv.
+Bericht_testen.ipynb liegt unverändert mit bei (Stand f13be0c), nur für Schritt 7, falls es in 04_Pipeline fehlt. Es wird nichts gelöscht, nur verschoben.
+
+Was neu ist:
+- config\einstellungen.csv: Monat und Datum dürfen jetzt deutsch geschrieben werden.
+    kontakte_ab und trend_ab (Monat):  07.2025   (auch 7.2025)
+    texte_ab (Datum):                  01.08.2025 (auch 1.8.2025)
+  Die bisherige Schreibweise (2025-07, 2025-08-01) geht weiter, nichts muss umgestellt werden. Macht Excel beim Speichern
+  aus einem Monat ein Datum (01.07.2025) oder "Jul 25", wird auch das richtig gelesen. Ein Tippfehler wird beim Start mit
+  Beispiel gemeldet ("muss ein Monat wie 07.2025 sein").
+- qc\vorberechnung.py kommt weg: rechnete früher alle Filterkombinationen vorab. Heute schreibt qc\excel_filter.py Zählwerte
+  in das versteckte Blatt "Daten" im Bericht, und Excel rechnet jede Filterauswahl selbst aus.
+- qc\berichte.py kommt weg: alter Weg zum PDF. Seit 26.11.2026 entsteht das PDF in qc\pdf_bericht.py.
+  Kein Modul und kein Notebook ruft die beiden Dateien noch auf.
+
+Ablauf (von Hand):
+1. In Jupyter den Kernel beenden (Kernel > Shut Down) und config\einstellungen.csv in Excel schließen.
+2. Vorher suchen (im Editor "In Dateien suchen" über den Ordner 04_Pipeline): nach "vorberechnung", dann nach ".berichte import",
+   "import berichte" und "qc.berichte" (Treffer wie "teilberichte" oder "erstelle_berichte" zählen nicht,
+   ebenso manifest.json in output\ und 02_Ergebnisse\: das sind alte Laufprotokolle).
+   Treffer nur in den beiden Dateien selbst: weiter. Ein Treffer in einer anderen Datei: Schritt 4 auslassen und melden.
+3. Sichern: Ordner 02_After Sales\99_Archiv\2026-12-08_vor_Datum\ anlegen und hineinkopieren:
+   04_Pipeline\qc\steuerung.py und 04_Pipeline\config\einstellungen.csv.
+4. Verschieben (nicht kopieren) nach 02_After Sales\99_Archiv\2026-12-08_vor_Datum\nicht_mehr_genutzt\:
+   04_Pipeline\qc\vorberechnung.py und 04_Pipeline\qc\berichte.py.
+5. Ersetzen: steuerung.py nach 04_Pipeline\qc\.
+   Nichts sonst in qc\ anfassen (vor allem nicht ablage.py, manifest.py, regeln.py, daten.py).
+6. einstellungen.csv nach 04_Pipeline\config\ (ersetzen). Gegenüber der Lieferung vom 27.11.2026 ändern sich nur drei
+   Zeilen: kontakte_ab 07.2025, texte_ab 01.08.2025, trend_ab (nur Beschreibung). Alle anderen Werte sind wie geliefert
+   (mind_anzahl 15, abweichung_pp 5, max_tage_abstand 60, trend_seite ja, gespraechsgrund_ausschluss 3, gruppe RBG OÖ,
+   kontakte_muster rbgooe_quick_checks_*.csv). Steht bei euch inzwischen ein anderer Wert, diesen nach dem Ersetzen in
+   Excel wieder eintragen und als "CSV UTF-8 (durch Trennzeichen getrennt)" speichern. Vorher Schritt 5, sonst meldet der
+   Start einen Fehler (die alte steuerung.py liest 07.2025 nicht).
+7. Bericht_testen.ipynb öffnen und von oben ausführen (eine BLZ, Ausgabe in output\_Test\): Die erste Zelle zeigt keine
+   Meldung zu einstellungen.csv, Excel-Bericht und PDF entstehen ohne Fehler.
+8. Beim nächsten Monatslauf wie gewohnt QuickChecks_Pipeline.ipynb von oben. Die Startzeile zeigt "Kontakte ab 2025-07"
+   (intern immer in dieser Form, egal wie es in der Datei steht).
+
+Meldet ein Schritt, dass vorberechnung.py oder berichte.py fehlt (z. B. "No module named 'qc.berichte'" oder Datei nicht
+gefunden, auch in Schritt 9 Ablage): die Datei aus 02_After Sales\99_Archiv\2026-12-08_vor_Datum\nicht_mehr_genutzt\
+wieder nach 04_Pipeline\qc\ kopieren und melden.
+
+Zurück (falls nötig): die Dateien aus 02_After Sales\99_Archiv\2026-12-08_vor_Datum\ (und nicht_mehr_genutzt\) wieder an
+ihre Stelle kopieren.
